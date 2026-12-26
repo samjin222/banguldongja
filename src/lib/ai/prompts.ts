@@ -175,18 +175,53 @@ export function buildUserPrompt(
   return langLine ? `${langLine}\n\n${base}` : base;
 }
 
+function buildCurrentAgeAndDaewoonNote(me: SajuResult): string {
+  const solarYearMatch = /^(\d{4})/.exec(me.inputNormalized.solarDate || "");
+  if (!solarYearMatch) return "";
+  const birthYear = Number(solarYearMatch[1]);
+  const kstYear = new Date(Date.now() + 9 * 3600_000).getUTCFullYear();
+  const westernAge = kstYear - birthYear;
+  const koreanAge = westernAge + 1;
+  const cycles = me.daewoon?.cycles ?? [];
+  if (cycles.length === 0) return "";
+
+  let idx = me.daewoon.currentIndex;
+  if (typeof idx !== "number" || idx < 0 || idx >= cycles.length) {
+    idx = 0;
+    for (let i = 0; i < cycles.length; i++) {
+      if (cycles[i].age <= westernAge) idx = i;
+    }
+  }
+  const cur = cycles[idx];
+  const next = idx + 1 < cycles.length ? cycles[idx + 1] : null;
+  const prev = idx - 1 >= 0 ? cycles[idx - 1] : null;
+
+  return [
+    `[현재 시점 및 대운 고정 안내 — 절대 임의 변경 금지]`,
+    `- 현재 기준 연도: ${kstYear}년 / 본인 양력 출생연도: ${birthYear}년생 (만 ${westernAge}세, 한국나이 ${koreanAge}세)`,
+    `- 현재 진행 중인 대운: ${cur.age}세 ${cur.ganji} 대운 (천간십성: ${cur.tenGod}, 지지십성: ${cur.branchTenGod})`,
+    prev ? `- 직전(과거) 대운: ${prev.age}세 ${prev.ganji} 대운` : null,
+    next ? `- 다음(미래) 대운: ${next.age}세 ${next.ganji} 대운` : null,
+    `- 대운(id: "daewoon") 섹션에서는 반드시 위 '현재 진행 중인 대운(${cur.age}세 ${cur.ganji})'을 현재로 쓰고, 그 이전 대운은 과거로, 이후 대운은 미래로 서술하세요. 절대 다른 나이를 현재 나이로 쓰지 마세요.`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
 function buildUserPromptKo(
   productCode: ProductCode,
   payload: { me: SajuResult; partner?: SajuResult }
 ): string {
   const meJson = JSON.stringify(payload.me, null, 2);
   const flagNote = buildDynamicFlagsNote(payload.me, payload.partner);
+  const ageDaewoonNote = buildCurrentAgeAndDaewoonNote(payload.me);
+  const combinedNote = [ageDaewoonNote, flagNote].filter(Boolean).join("\n\n");
 
   switch (productCode) {
     case "SAJU_LIFETIME":
       return `
 [상품] 방울동자 정통 평생 사주팔자
-${flagNote}
+${combinedNote}
 [만세력 데이터]
 ${meJson}
 
@@ -285,14 +320,14 @@ ${meJson}
     case "BUNDLE_ALL":
       return `
 [상품] 방울동자 올인원 3종 — 정통 평생 사주 + 2027 신년운 + 재물운
-${flagNote}
+${combinedNote}
 [만세력 데이터]
 ${meJson}
 
 [필수 8개 목차(sections) — 순서와 id 정확히 준수]
 1. id: "temperament" | 타고난 기질과 오행 밸런스 (일간·지장간·부족/과한 오행)
 2. id: "life_stages" | 초년·중년·말년 인생 3단계 흐름
-3. id: "daewoon" | 10년 대운의 흐름과 인생 전환점 (daewoon.cycles 인용)
+3. id: "daewoon" | 10년 대운의 흐름과 인생 전환점 (위 '현재 진행 중인 대운' 기준, daewoon.cycles 인용)
 4. id: "career_relationships" | 직업·적성 및 인간관계·귀인 가이드
 5. id: "year_keyword" | 2027 정미년 핵심 키워드와 상·하반기 총운
 6. id: "year_strategy" | 2027년 주의할 점과 맞춤 개운 전략
