@@ -6,6 +6,7 @@ import Link from "next/link";
 import BirthInputForm from "@/components/BirthInputForm";
 import PayButton from "@/components/PayButton";
 import ReviewsSection from "@/components/ReviewsSection";
+import VideoLoadingOverlay from "@/components/VideoLoadingOverlay";
 import { BIZ_INFO, actualOrUndefined } from "@/lib/config/bizInfo";
 import {
   BUNDLE_PRODUCTS,
@@ -236,6 +237,10 @@ export default function HomeClient() {
   const [previewResult, setPreviewResult] = useState<PreviewResponse | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
+  const [showPreviewVideo, setShowPreviewVideo] = useState(false);
+  const [previewApiReady, setPreviewApiReady] = useState(false);
+  const pendingPreviewResultRef = useRef<PreviewResponse | null>(null);
+  const pendingPreviewErrorRef = useRef<string | null>(null);
 
   // ── 상품 선택 · 주문 상태 ──────────────────────────
   const [selectedCode, setSelectedCode] = useState<CatalogProductCode | null>(null);
@@ -254,10 +259,17 @@ export default function HomeClient() {
       input: SajuInput,
       targetLocale: Locale,
       messages: Messages,
-      shouldScroll = true
+      shouldScroll = true,
+      withVideo = false
     ) => {
       setPreviewLoading(true);
       setPreviewError(null);
+      if (withVideo) {
+        pendingPreviewResultRef.current = null;
+        pendingPreviewErrorRef.current = null;
+        setPreviewApiReady(false);
+        setShowPreviewVideo(true);
+      }
       try {
         const res = await fetch("/api/saju/preview", {
           method: "POST",
@@ -266,29 +278,59 @@ export default function HomeClient() {
         });
         const data = await res.json();
         if (!res.ok) {
-          setPreviewError(
-            targetLocale === "ko" && data.error ? data.error : messages.home.preview.errorFetch
-          );
+          const msg =
+            targetLocale === "ko" && data.error ? data.error : messages.home.preview.errorFetch;
+          if (withVideo) {
+            pendingPreviewErrorRef.current = msg;
+          } else {
+            setPreviewError(msg);
+          }
           return;
         }
-        setPreviewResult(data as PreviewResponse);
+        const parsed = data as PreviewResponse;
         lastPreviewLocaleRef.current = targetLocale;
-        if (shouldScroll) scrollToId("preview-result");
+        if (withVideo) {
+          pendingPreviewResultRef.current = parsed;
+        } else {
+          setPreviewResult(parsed);
+          if (shouldScroll) scrollToId("preview-result");
+        }
       } catch {
-        setPreviewError(messages.home.preview.errorNetwork);
+        if (withVideo) {
+          pendingPreviewErrorRef.current = messages.home.preview.errorNetwork;
+        } else {
+          setPreviewError(messages.home.preview.errorNetwork);
+        }
       } finally {
         setPreviewLoading(false);
+        if (withVideo) {
+          setPreviewApiReady(true);
+        }
       }
     },
     []
   );
+
+  const handlePreviewVideoComplete = useCallback(() => {
+    setShowPreviewVideo(false);
+    if (pendingPreviewErrorRef.current) {
+      setPreviewError(pendingPreviewErrorRef.current);
+      pendingPreviewErrorRef.current = null;
+      return;
+    }
+    if (pendingPreviewResultRef.current) {
+      setPreviewResult(pendingPreviewResultRef.current);
+      pendingPreviewResultRef.current = null;
+      scrollToId("preview-result");
+    }
+  }, []);
 
   const handlePreviewSubmit = useCallback(
     async (payload: SajuInput | { me: SajuInput; partner: SajuInput }) => {
       const input: SajuInput = "me" in payload ? payload.me : payload;
       setPreviewInput(input);
       setPreviewResult(null);
-      await requestPreview(input, locale, t);
+      await requestPreview(input, locale, t, true, true);
     },
     [locale, t, requestPreview]
   );
@@ -327,6 +369,13 @@ export default function HomeClient() {
 
   return (
     <main className="mx-auto w-full max-w-2xl px-4 pb-10">
+      {showPreviewVideo && (
+        <VideoLoadingOverlay
+          durationSec={10}
+          isReportReady={previewApiReady}
+          onComplete={handlePreviewVideoComplete}
+        />
+      )}
       {/* ─────────────── 히어로 ─────────────── */}
       <section className="relative mt-4 overflow-hidden rounded-3xl border border-amber-500/25 bg-gradient-to-b from-[#111a30] to-[#0b1020] px-5 pb-7 pt-8 text-center">
         <div className="pointer-events-none absolute inset-x-0 -top-24 mx-auto h-56 w-56 rounded-full bg-amber-400/20 blur-3xl" />
