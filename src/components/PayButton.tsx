@@ -39,6 +39,9 @@ export default function PayButton({
   const [agreeRefund, setAgreeRefund] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [showTestBox, setShowTestBox] = useState(false);
+  const [testKey, setTestKey] = useState("");
+  const [testLoading, setTestLoading] = useState(false);
 
   const currentKstYear = new Date(Date.now() + 9 * 3600_000).getUTCFullYear();
   const parsedBirthYear = Number(payerBirthYear);
@@ -130,6 +133,43 @@ export default function PayButton({
         err instanceof Error ? err.message : t.pay.errors.requestFailed
       );
       setIsLoading(false);
+    }
+  };
+
+  const handleTestBypass = async () => {
+    setErrorMsg(null);
+    const trimmed = testKey.trim();
+    if (!trimmed) {
+      setErrorMsg(
+        locale === "en"
+          ? "Please enter the test passcode."
+          : locale === "ja"
+            ? "テスト用パスコードを入力してください。"
+            : "테스트 비밀코드를 입력해 주세요."
+      );
+      return;
+    }
+    setTestLoading(true);
+    try {
+      const res = await fetch("/api/orders/test-bypass", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          productCode,
+          sajuInput,
+          locale,
+          payerBirthYear: isAgeValid ? parsedBirthYear : 1990,
+          testKey: trimmed,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "테스트 실행에 실패했습니다.");
+      }
+      router.push(data.reportUrl || `/report/${encodeURIComponent(data.accessToken)}`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "테스트 실행에 실패했습니다.");
+      setTestLoading(false);
     }
   };
 
@@ -262,6 +302,57 @@ export default function PayButton({
       {errorMsg && (
         <p className="text-center text-xs font-medium text-rose-400">{errorMsg}</p>
       )}
+
+      {/* 관리자 결제 건너뛰기 테스트 (환경변수 ADMIN_TEST_BYPASS_KEY 미설정 시 서버가 404 차단) */}
+      <div className="border-t border-slate-800/80 pt-3 text-center">
+        <button
+          type="button"
+          onClick={() => setShowTestBox((prev) => !prev)}
+          className="text-[11px] text-slate-500 underline underline-offset-2 hover:text-slate-300"
+        >
+          {locale === "en"
+            ? "Admin Test (Skip Payment)"
+            : locale === "ja"
+              ? "管理者テスト（決済スキップ）"
+              : "관리자 테스트 (결제 건너뛰기)"}
+        </button>
+
+        {showTestBox && (
+          <div className="mt-2.5 flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3 sm:flex-row">
+            <input
+              type="password"
+              value={testKey}
+              onChange={(e) => setTestKey(e.target.value)}
+              placeholder={
+                locale === "en"
+                  ? "Test passcode"
+                  : locale === "ja"
+                    ? "テストコード"
+                    : "비밀코드 입력"
+              }
+              className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+            />
+            <button
+              type="button"
+              onClick={handleTestBypass}
+              disabled={testLoading}
+              className="shrink-0 rounded-lg border border-amber-400/50 bg-amber-400/15 px-3 py-2 text-xs font-semibold text-amber-200 disabled:opacity-40"
+            >
+              {testLoading
+                ? locale === "en"
+                  ? "Creating..."
+                  : locale === "ja"
+                    ? "生成中..."
+                    : "생성 중..."
+                : locale === "en"
+                  ? "Open Paid Report"
+                  : locale === "ja"
+                    ? "有料鑑定を見る"
+                    : "바로 유료 풀이 보기"}
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
