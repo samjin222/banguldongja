@@ -108,9 +108,14 @@ export async function POST(request: Request) {
       .single();
 
     if (prodError || !product) {
+      console.error("[POST /api/orders/test-bypass] product lookup failed:", prodError, "code:", req.productCode);
       return NextResponse.json(
-        { error: "유효하지 않거나 판매 중지된 상품입니다." },
-        { status: 404 }
+        {
+          error: prodError
+            ? `DB 상품 조회 오류: ${prodError.message} (${prodError.code ?? "no-code"})`
+            : `유효하지 않거나 판매 중지된 상품입니다. (code: ${req.productCode})`,
+        },
+        { status: prodError ? 500 : 404 }
       );
     }
 
