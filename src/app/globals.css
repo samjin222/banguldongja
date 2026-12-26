@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+    "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Segoe UI", sans-serif;
+  --font-serif: "Noto Serif KR", "Nanum Myeongjo", "Apple SD Gothic Neo", Georgia, serif;
+
+  /* 방울동자 브랜드 팔레트 — 네이비 · 골드 */
+  --color-midnight: #0b1020;
+  --color-elevated: #111a30;
+  --color-card: #16213c;
+  --color-gold: #e8c168;
+  --color-gold-light: #f6df9f;
+
+  --animate-bell: bellSwing 2.4s ease-in-out infinite;
+
+  @keyframes bellSwing {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+    15% {
+      transform: rotate(12deg);
+    }
+    30% {
+      transform: rotate(-10deg);
+    }
+    45% {
+      transform: rotate(6deg);
+    }
+    60% {
+      transform: rotate(-4deg);
+    }
+    75% {
+      transform: rotate(2deg);
+    }
+  }
+}
+
+html {
+  color-scheme: dark;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100dvh;
+  background:
+    radial-gradient(1100px 560px at 50% -8%, rgba(232, 193, 104, 0.16), transparent 62%),
+    radial-gradient(900px 520px at 100% 12%, rgba(74, 143, 232, 0.1), transparent 58%),
+    #060913;
+  font-family: var(--font-sans);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+::selection {
+  background: rgba(232, 193, 104, 0.35);
+}
+
+.font-serif-ko {
+  font-family: var(--font-serif);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* 긴 법률 문서(약관·방침) 본문 타이포 */
+.legal-prose h2 {
+  margin-top: 2rem;
+  margin-bottom: 0.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fde68a;
+}
+.legal-prose h3 {
+  margin-top: 1.25rem;
+  margin-bottom: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+.legal-prose p,
+.legal-prose li {
+  font-size: 0.875rem;
+  line-height: 1.8;
+  color: #cbd5e1;
+}
+.legal-prose ul {
+  margin: 0.35rem 0 0.35rem 1.1rem;
+  list-style: disc;
+}
+.legal-prose ol {
+  margin: 0.35rem 0 0.35rem 1.25rem;
+  list-style: decimal;
+}
+.legal-prose table {
+  width: 100%;
+  margin: 0.75rem 0;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+.legal-prose th,
+.legal-prose td {
+  border: 1px solid #27324d;
+  padding: 0.5rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+  color: #cbd5e1;
+  line-height: 1.6;
+}
+.legal-prose th {
+  background: #111a30;
+  color: #fde68a;
+  font-weight: 600;
+}

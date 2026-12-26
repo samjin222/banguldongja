@@ -1,0 +1,238 @@
+// src/lib/ai/prompts.ts
+import type { SajuResult } from "@/lib/saju/manseryeok";
+import type { ProductCode } from "@/lib/saju/validation";
+
+export const EXPECTED_SECTION_IDS: Record<ProductCode, readonly string[]> = {
+  SAJU_LIFETIME: [
+    "temperament",
+    "life_stages",
+    "daewoon",
+    "career",
+    "relationships",
+    "luck_guide",
+  ],
+  COMPATIBILITY: [
+    "bond_overview",
+    "surface_vs_deep",
+    "partner_mind",
+    "conflict_fix",
+    "yearly_love",
+  ],
+  NEW_YEAR_2027: [
+    "year_keyword",
+    "half_year_flow",
+    "field_summary",
+    "caution_points",
+    "year_strategy",
+  ],
+  WEALTH: [
+    "wealth_bowl",
+    "money_route",
+    "leak_pattern",
+    "three_year_flow",
+    "wealth_boost",
+  ],
+  BUNDLE_NY_WEALTH: [
+    "year_keyword",
+    "half_year_flow",
+    "year_field_strategy",
+    "wealth_bowl",
+    "money_route",
+    "leak_pattern",
+    "three_year_flow",
+  ],
+  BUNDLE_ALL: [
+    "temperament",
+    "life_stages",
+    "daewoon",
+    "career_relationships",
+    "year_keyword",
+    "year_strategy",
+    "wealth_bowl",
+    "three_year_flow",
+  ],
+} as const;
+
+export const BANGULDONGJA_SYSTEM_PROMPT = `
+당신은 유료 사주·운세 서비스 '방울동자'의 전속 명리 해석가입니다.
+전달받은 만세력 JSON 데이터만을 유일한 사실(Ground Truth)로 삼아 따뜻하고 명쾌한 유료 리포트를 작성하세요.
+
+[말투 및 분량 규칙]
+1. 어조: 맑고 다정하지만 핵심은 또렷하게 짚어주는 현대적 해요체(~해요, ~거예요).
+2. 용어 풀이: 천간·지지·지장간·십성·오행 용어는 일상적 비유와 쉬운 설명을 덧붙이세요.
+3. 구체성: 시기·행동 습관·인간관계·돈 관리 기준 등 현실적인 조언을 제시하세요.
+4. 분량: 각 목차(section)의 content는 공백 포함 380~560자(절대 300자 미만·650자 초과 금지)로 작성하고 문단을 2~3개로 나누세요.
+
+[절대 금지 및 엔진 정합성 규칙]
+1. 사주팔자(년·월·일·시주), 지장간(hiddenStems), 지지 본기 십성(branchTenGod), 대운(daewoon.cycles), 3개년 세운(saeun), 2027 월별 간지(monthly.months)를 절대 임의로 수정하거나 재계산하지 마세요.
+2. 본 엔진 JSON에는 '용신', '신살', '합충' 데이터가 없습니다. 따라서 '용신'이라는 단어로 단정하거나 신살·합충을 만들어내지 말고, 오직 JSON에 있는 "부족한 오행 / 과한 오행", 천간·지지 본기 십성, 지장간 흐름으로만 설명하세요.
+3. 공포·불안 조장, 단정적 예언, 의학적 진단·치료, 굿·부적·살풀이·기도비 유도 표현은 어떤 경우에도 작성하지 마세요.
+4. 주의할 시기나 약점은 반드시 '현실적인 대처법'과 함께 안내하세요.
+`.trim();
+
+function buildDynamicFlagsNote(me: SajuResult, partner?: SajuResult): string {
+  const notes: string[] = [];
+
+  if (me.pillars.hour === null) {
+    notes.push(
+      "[본인 시주 미상] 태어난 시간을 제외한 6글자(년·월·일주) 기준으로 해석했음을 첫 목차에 자연스럽게 반영하세요. 시주를 추측하지 마세요."
+    );
+  }
+  if (me.boundary.yearBoundaryUncertain || me.boundary.monthBoundaryUncertain) {
+    notes.push(
+      `[본인 절기 경계일] yearBoundaryUncertain=${me.boundary.yearBoundaryUncertain}, monthBoundaryUncertain=${me.boundary.monthBoundaryUncertain} — 태어난 날이 절기 경계일이라 월주(또는 연주)가 달라질 수 있으니 두 가능성을 모두 짧게 언급하세요.`
+    );
+  }
+
+  if (partner) {
+    if (partner.pillars.hour === null) {
+      notes.push(
+        "[상대방 시주 미상] 상대방 역시 6글자(년·월·일주) 기준 해석임을 자연스럽게 반영하고 시주를 추측하지 마세요."
+      );
+    }
+    if (partner.boundary.yearBoundaryUncertain || partner.boundary.monthBoundaryUncertain) {
+      notes.push(
+        "[상대방 절기 경계일] 상대방의 월주(또는 연주)가 달라질 수 있으니 두 가능성을 모두 짧게 언급하세요."
+      );
+    }
+  }
+
+  return notes.length ? `\n[필수 반영 안내]\n${notes.join("\n")}\n` : "";
+}
+
+function sectionGuideLines(productCode: ProductCode): string {
+  const ids = EXPECTED_SECTION_IDS[productCode];
+  return ids.map((id, i) => `${i + 1}. id: "${id}"`).join("\n");
+}
+
+export function buildUserPrompt(
+  productCode: ProductCode,
+  payload: { me: SajuResult; partner?: SajuResult }
+): string {
+  const meJson = JSON.stringify(payload.me, null, 2);
+  const flagNote = buildDynamicFlagsNote(payload.me, payload.partner);
+
+  switch (productCode) {
+    case "SAJU_LIFETIME":
+      return `
+[상품] 방울동자 정통 평생 사주팔자
+${flagNote}
+[만세력 데이터]
+${meJson}
+
+[필수 6개 목차(sections) — 순서와 id 정확히 준수]
+1. id: "temperament" | 타고난 기질과 오행 밸런스 (일간, 일지 본기 십성, 지장간, 부족/과한 오행)
+2. id: "life_stages" | 초년·중년·말년 인생 3단계 흐름
+3. id: "daewoon" | 10년 대운의 흐름과 인생 전환점 (daewoon.cycles의 tenGod·branchTenGod 인용, currentIndex 반영)
+4. id: "career" | 직업·적성과 나에게 맞는 일하는 방식
+5. id: "relationships" | 인생의 귀인 유형과 피해야 할 인간관계 패턴
+6. id: "luck_guide" | 부족한 오행을 보완하는 현실 개운법
+`.trim();
+
+    case "COMPATIBILITY": {
+      if (!payload.partner) {
+        throw new Error("궁합 상품에는 상대방(partner) 만세력 데이터가 필수입니다.");
+      }
+      return `
+[상품] 방울동자 두 사람의 인연과 속마음 정밀 궁합
+${flagNote}
+[본인(A) 만세력 데이터]
+${meJson}
+
+[상대방(B) 만세력 데이터]
+${JSON.stringify(payload.partner, null, 2)}
+
+[필수 5개 목차(sections) — 순서와 id 정확히 준수]
+1. id: "bond_overview" | 두 사람의 인연 성격과 종합 케미 (서로의 오행 보완 관계·일간·지장간)
+2. id: "surface_vs_deep" | 겉궁합(성격·소통) vs 속궁합(감정·애정 온도)
+3. id: "partner_mind" | 상대방이 나에게 끌리는 포인트와 숨기는 속마음
+4. id: "conflict_fix" | 두 사람이 자주 부딪히는 지뢰밭과 현실 화해 공식
+5. id: "yearly_love" | 2027 정미년 두 사람의 관계 흐름 (양쪽 targetYearFortune·saeun 인용)
+
+compatibilityMeta(totalScore 0~100, relationshipType, chemistryScores 4항목)를 반드시 작성하세요.
+`.trim();
+    }
+
+    case "NEW_YEAR_2027":
+      return `
+[상품] 방울동자 2027 정미년(丁未年) 신년 종합 대운
+${flagNote}
+[만세력 데이터]
+${meJson}
+
+[필수 5개 목차(sections) — 순서와 id 정확히 준수]
+1. id: "year_keyword" | 2027 정미년 핵심 키워드와 총운 (targetYearFortune·saeun[0] 그대로 인용)
+2. id: "half_year_flow" | 상반기 vs 하반기 운세 변화 (monthly.months 양력 1~6월 vs 7~12월 흐름 인용)
+3. id: "field_summary" | 2027년 4대 분야 핵심 정리 (재물·직장/학업·애정·컨디션)
+4. id: "caution_points" | 2027년에 신중해야 할 선택과 리스크 관리법
+5. id: "year_strategy" | 2027년을 내 편으로 만드는 맞춤 개운 전략
+
+[newYearMeta 필수 규칙]
+- monthlyFortunes는 반드시 제공된 monthly.months(양력 1월~12월) 배열 12개만 근거로 작성하고, 각 항목의 summary에 해당 월의 ganji·stemTenGod·branchTenGod을 직접 인용하세요.
+- tag는 BEST 정확히 2개, CAUTION 정확히 2개, NORMAL 8개로 배분하세요.
+`.trim();
+
+    case "WEALTH":
+      return `
+[상품] 방울동자 타고난 부자 그릇과 돈의 흐름 정밀 분석
+${flagNote}
+[만세력 데이터]
+${meJson}
+
+[필수 5개 목차(sections) — 순서와 id 정확히 준수]
+1. id: "wealth_bowl" | 내 사주의 재물 그릇 크기와 잠재력 (천간·지지 본기 십성·지장간 기반)
+2. id: "money_route" | 나에게 맞는 돈 버는 루트 (근로형 / 전문·프리랜서형 / 사업·투자형)
+3. id: "leak_pattern" | 돈이 새는 구멍(지출·계약 주의 패턴)
+4. id: "three_year_flow" | 2027~2029년 3개년 재물운 흐름 (반드시 saeun 배열 값만 인용, 재계산 금지)
+5. id: "wealth_boost" | 재물운을 키워주는 귀인과 생활·금융 습관
+
+[wealthMeta 필수 규칙]
+- threeYearTrend의 year는 반드시 [2027, 2028, 2029] 순서이며 saeun 배열의 간지·천간/지지 십성만 바탕으로 점수·키워드를 작성하세요.
+`.trim();
+
+    case "BUNDLE_NY_WEALTH":
+      return `
+[상품] 방울동자 세트 — 2027 신년 종합 대운 + 재물운 정밀 분석
+${flagNote}
+[만세력 데이터]
+${meJson}
+
+[필수 7개 목차(sections) — 순서와 id 정확히 준수]
+1. id: "year_keyword" | 2027 정미년 핵심 키워드와 총운
+2. id: "half_year_flow" | 2027 상반기 vs 하반기 흐름 (monthly.months 인용)
+3. id: "year_field_strategy" | 2027 분야별 요약 및 맞춤 개운 전략
+4. id: "wealth_bowl" | 내 사주의 재물 그릇 크기와 잠재력
+5. id: "money_route" | 나에게 맞는 돈 버는 루트
+6. id: "leak_pattern" | 돈이 새는 구멍과 지출·계약 주의점
+7. id: "three_year_flow" | 2027~2029년 3개년 재물운 흐름 (saeun 배열만 인용)
+
+[메타 필수 규칙]
+- newYearMeta(monthly.months 양력 1~12월 ganji·stemTenGod·branchTenGod 인용, BEST 2·CAUTION 2·NORMAL 8)
+- wealthMeta(threeYearTrend year=[2027,2028,2029], saeun 배열만 인용)
+두 메타 객체를 모두 포함하세요.
+`.trim();
+
+    case "BUNDLE_ALL":
+      return `
+[상품] 방울동자 올인원 3종 — 정통 평생 사주 + 2027 신년운 + 재물운
+${flagNote}
+[만세력 데이터]
+${meJson}
+
+[필수 8개 목차(sections) — 순서와 id 정확히 준수]
+1. id: "temperament" | 타고난 기질과 오행 밸런스 (일간·지장간·부족/과한 오행)
+2. id: "life_stages" | 초년·중년·말년 인생 3단계 흐름
+3. id: "daewoon" | 10년 대운의 흐름과 인생 전환점 (daewoon.cycles 인용)
+4. id: "career_relationships" | 직업·적성 및 인간관계·귀인 가이드
+5. id: "year_keyword" | 2027 정미년 핵심 키워드와 상·하반기 총운
+6. id: "year_strategy" | 2027년 주의할 점과 맞춤 개운 전략
+7. id: "wealth_bowl" | 재물 그릇 크기, 돈 버는 루트 및 손실 패턴
+8. id: "three_year_flow" | 2027~2029년 3개년 재물운 흐름 (saeun 배열만 인용)
+
+[메타 필수 규칙]
+- newYearMeta(monthly.months 양력 1~12월 ganji·stemTenGod·branchTenGod 인용, BEST 2·CAUTION 2·NORMAL 8)
+- wealthMeta(threeYearTrend year=[2027,2028,2029], saeun 배열만 인용)
+두 메타 객체를 모두 포함하세요. (참고 ID 목록: ${sectionGuideLines(productCode)})
+`.trim();
+  }
+}

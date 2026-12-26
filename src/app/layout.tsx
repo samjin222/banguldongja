@@ -1,0 +1,58 @@
+import type { Metadata, Viewport } from "next";
+import "./globals.css";
+import { resolveSiteUrl } from "@/lib/config/bizInfo";
+
+const siteUrl = resolveSiteUrl();
+
+export const metadata: Metadata = {
+  ...(siteUrl ? { metadataBase: new URL(siteUrl) } : {}),
+  title: {
+    default: "방울동자 | 2027 정미년 사주·궁합·재물운 정밀 풀이",
+    template: "%s | 방울동자",
+  },
+  description:
+    "생년월일시 한 번 입력으로 만세력 사주팔자·궁합·2027 정미년 신년운·재물운을 AI가 정갈하게 풀어드리는 방울동자 공식 사이트입니다. 무료 오행 요약을 먼저 확인하고, 필요한 풀이만 건별로 결제하세요.",
+  keywords: [
+    "방울동자",
+    "2027 신년운세",
+    "정미년운세",
+    "사주팔자",
+    "정밀궁합",
+    "재물운사주",
+    "만세력",
+  ],
+  applicationName: "방울동자",
+  authors: [{ name: "주식회사 엘제이티" }],
+  openGraph: {
+    title: "방울동자 | 2027 정미년 사주·궁합·재물운 정밀 풀이",
+    description:
+      "만세력 엔진으로 정확하게 세운 사주를 AI가 정갈하게 풀어드립니다. 무료 오행 요약 후 원할 때만 결제하세요.",
+    type: "website",
+    locale: "ko_KR",
+    siteName: "방울동자",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#0b1020",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="ko">
+      <body className="min-h-dvh bg-[#060913] font-sans text-slate-100 antialiased">
+        {children}
+      </body>
+    </html>
+  );
+}

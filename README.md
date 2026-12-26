@@ -1,0 +1,260 @@
+# 방울동자 (banguldongja) — 배포용 Next.js 프로젝트
+
+유료 사주·운세 사이트 **방울동자**(운영: 주식회사 엘제이티, 대표 이성일)의 배포용 Next.js 15(App Router) + TypeScript 프로젝트입니다.
+제미나이(Gemini)가 만들어 준 코드 조각들을 하나의 Next.js 프로젝트로 조립하고, 환경 변수가 하나도 없는 첫 배포에서도 **랜딩 페이지와 무료 만세력(오행) 확인**이 동작하도록 방어 코드를 넣은 것입니다.
+
+- 프레임워크: Next.js 15.5 (App Router) · React 19 · TypeScript 5.9 · Tailwind CSS v4
+- 데이터: Supabase(PostgreSQL) · 결제: 포트원(PortOne) V2 · AI: Google Gemini 2.5 Flash · 캐시/제한: Upstash Redis(선택)
+- 만세력 엔진: `src/lib/saju/manseryeok.js` (순수 JS, VSOP87D 내장, 외부 천문 패키지 불필요)
+
+> 아래 “검증 결과”대로 이 폴더에서 `npm install` → `tsc --noEmit` → `npm test`(9/9 통과) → `npm run build`(환경 변수 0개) → `next start` 스모크 테스트까지 실제로 실행해 확인했습니다.
+> 단, **실제 결제·AI·DB 호출(E2E)** 은 API 키가 없어 확인하지 못했습니다(아래 “남은 위험” 참고).
+
+---
+
+## 1. 폴더 구조
+
+```
+site/
+├── .env.example                     환경 변수 예시(이름·설명·미설정 시 동작)
+├── .gitignore                       node_modules·.next·.env* 제외
+├── next.config.ts                   Next.js 설정(reactStrictMode)
+├── package.json                     의존성·스크립트(dev/build/start/test/typecheck)
+├── package-lock.json                npm 잠금 파일(Vercel 재현 설치용)
+├── postcss.config.mjs               Tailwind v4 PostCSS 플러그인
+├── tsconfig.json                    TS 설정(@/* → src/*, allowJs, strict)
+├── next-env.d.ts                    Next 타입 참조(빌드 시 Next가 갱신)
+├── vercel.json                      regions: icn1(서울) · cron 1분마다 /api/cron/recover
+├── vitest.config.ts                 Vitest 설정(@ 별칭)
+├── README.md                        이 문서
+├── supabase/migrations/
+│   ├── 001_banguldongja_init.sql    상품·주문·리포트 테이블, RLS, 90일 자동 파기(pg_cron)
+│   └── 002_banguldongja_v2.sql      번들 상품 2종·동의 컬럼·REFUND_PENDING·payment_events·RPC·EXECUTE 권한 회수(최종본)
+└── src/
+    ├── app/
+    │   ├── layout.tsx               루트 레이아웃·전역 메타데이터(OG/키워드)
+    │   ├── globals.css              Tailwind v4 import + 네이비·골드 테마 + 법률 문서 타이포
+    │   ├── page.tsx                 홈(헤더 + 랜딩/무료맛보기/상품/결제 + 푸터)
+    │   ├── robots.ts                크롤링 규칙(/report·/payment·/lookup·/api 차단, sitemap)
+    │   ├── sitemap.ts               공개 페이지 4개 사이트맵
+    │   ├── terms/page.tsx           이용약관
+    │   ├── privacy/page.tsx         개인정보처리방침(위탁·국외이전 표 포함)
+    │   ├── refund/page.tsx          환불 규정(청약철회 제한·자동 환불)
+    │   ├── lookup/page.tsx          “내 풀이 다시보기” 페이지
+    │   ├── payment/complete/page.tsx  결제 후 검증·리다이렉트 복귀 페이지(주문번호 표시)
+    │   ├── report/[token]/page.tsx  리포트 서버 래퍼(metadata robots noindex)
+    │   ├── report/[token]/ReportPageClient.tsx  리포트 화면(폴링·로딩영상·결과·주문번호)
+    │   └── api/
+    │       ├── saju/preview/route.ts         무료 맛보기(만세력 계산 + AI/규칙 요약 + Rate Limit + 캐시)
+    │       ├── orders/route.ts               주문(READY) 생성 — bangul_ 주문번호, 동의 시각 기록
+    │       ├── payments/verify/route.ts      결제 검증(결제창 복귀 시) → PAID 확정 + after()로 AI 생성
+    │       ├── payments/webhook/route.ts     포트원 웹훅(서명 검증·webhook-id 멱등·취소/부분취소/실패)
+    │       ├── reports/[token]/route.ts      리포트 조회(GET 폴링: 202/403/409/410) + 실패 재시도(POST 락)
+    │       ├── reports/lookup/route.ts       주문번호로 다시보기 조회(READY 차단·Rate Limit)
+    │       └── cron/recover/route.ts         멈춘 GENERATING 복구(1분 크론, 1건씩 after 위임)
+    ├── components/
+    │   ├── HomeClient.tsx           랜딩 본문(히어로·무료 맛보기 결과·상품 카드·주문 패널·후기·안내)
+    │   ├── BirthInputForm.tsx       생년월일·시각 입력(정확 시각/12지시/시 모름, 음력·윤달, 궁합 2인)
+    │   ├── PayButton.tsx            결제 버튼(카드/간편결제 채널 분리, 만14세·환불제한 동의, 포트원 V2 호출)
+    │   ├── VideoLoadingOverlay.tsx  10초 로딩 화면(영상 없으면 방울 애니메이션 폴백)
+    │   ├── ReviewsSection.tsx       “후기 준비 중”(가짜 후기·평점 없음)
+    │   ├── LookupForm.tsx           주문번호 조회 폼·결과 카드
+    │   ├── SiteHeader.tsx           상단 헤더(무료 맛보기·운세 상품·내 풀이)
+    │   └── SiteFooter.tsx           사업자 정보·약관 링크·AI 고지·면책 문구
+    └── lib/
+        ├── saju/manseryeok.js       만세력 엔진 v2(계산) — 원본 그대로 + 윤달 검증 1곳 보강
+        ├── saju/manseryeok.d.ts     엔진 타입 선언
+        ├── saju/policy.ts           진태양시 −32분·NEXT_DAY·2027 세운 정책, 12지시 변환표
+        ├── saju/validation.ts       Zod v4 검증 스키마(상품·입력·동의·만14세)
+        ├── saju/__tests__/manseryeok.test.ts  엔진 단위 테스트 9케이스
+        ├── ai/prompts.ts            상품별(6종) 시스템/유저 프롬프트와 목차 ID
+        ├── ai/schemas.ts            리포트 Zod 검증 + Gemini responseSchema 빌더
+        ├── ai/generateReport.ts     AI 생성(재시도·시간예산) + 실패 시 자동 전액 환불/REFUND_PENDING
+        ├── ai/gemini.ts             Gemini 클라이언트 lazy 초기화(키 없으면 요청 시점 예외)
+        ├── portone/verifyPayment.ts 결제 조회·금액 검증·RPC 확정·after() 백그라운드 생성
+        ├── portone/client.ts        포트원 서버 클라이언트 lazy 초기화
+        ├── orders/paymentId.ts      주문번호 접두사 bangul_·정규식·생성기
+        ├── config/bizInfo.ts        사업자 정보 상수(TODO_ACTUAL_BIZ_INFO)와 URL 헬퍼
+        ├── config/products.ts       랜딩 상품 카탈로그(6종 가격·목차 — 화면 표시용)
+        ├── http/rateLimit.ts        IP 판별 + Upstash Rate Limit(미설정 시 인메모리 폴백)
+        └── supabase/admin.ts        Service Role 클라이언트 lazy Proxy + 설정 여부 확인
+```
+
+파일 수: **56개**(package-lock 포함). GitHub 웹 업로드 한도(한 번에 100개) 안에 넉넉히 들어갑니다.
+`node_modules/`, `.next/`, `tsconfig.tsbuildinfo`는 이 폴더에 없습니다(올리지 마세요 — Vercel이 자동 설치·빌드합니다).
+
+---
+
+## 2. 로컬에서 확인하기 (선택)
+
+Node.js 20 이상이 필요합니다(권장 22).
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+npm test           # 만세력 엔진 단위 테스트 9케이스
+npm run typecheck  # TypeScript 검사
+npm run build      # 프로덕션 빌드 (환경 변수 없이도 통과)
+```
+
+환경 변수 없이 `npm run dev`를 켜도:
+- `/` 랜딩, 무료 맛보기(만세력 계산 + 규칙 기반 기본 요약), 약관·방침·환불·내 풀이 페이지가 동작합니다.
+- `/api/orders`, `/api/payments/*`, `/api/reports/*`, `/api/cron/recover`는 “지금은 서버 설정 준비 중이라 이 기능을 이용할 수 없어요.”라는 **503 안내**를 돌려줍니다.
+
+---
+
+## 3. GitHub → Vercel 배포 순서 (처음 하는 경우)
+
+### ① GitHub에 올리기 (웹 브라우저만으로)
+1. github.com 로그인 → 오른쪽 위 **+** → **New repository** → 이름 `banguldongja`(또는 원하는 이름) → **Private** → Create repository.
+2. 새 저장소 화면의 **uploading an existing file** 링크를 누릅니다.
+3. 이 `site` 폴더 **안의 내용물 전부**(`.env.example`, `.gitignore`, `package.json`, `package-lock.json`, `next.config.ts`, `postcss.config.mjs`, `tsconfig.json`, `next-env.d.ts`, `vercel.json`, `vitest.config.ts`, `README.md`, `src/`, `supabase/`)을 끌어다 놓습니다.
+   - ⚠️ `node_modules`, `.next` 폴더는 올리지 않습니다(있으면 지우고 올리세요).
+   - 숨김 파일 `.env.example`, `.gitignore`가 빠지지 않게 확인하세요(없어도 사이트는 뜨지만, `.gitignore`는 꼭 있는 편이 좋습니다).
+4. 아래 **Commit changes** → Commit.
+
+### ② Supabase (DB) 만들기
+1. supabase.com → **New project** → 리전 **Northeast Asia (Seoul / ap-northeast-2)** → 비밀번호 저장.
+2. 왼쪽 **SQL Editor** → **New query** →
+   - `supabase/migrations/001_banguldongja_init.sql` 내용을 붙여넣고 **Run**
+   - `supabase/migrations/002_banguldongja_v2.sql` 내용을 붙여넣고 **Run**
+3. (확인) **Database → Extensions**에서 `pg_cron`이 켜져 있는지 확인. SQL Editor에서 아래가 `anon_can_exec=false`, `service_role_can_exec=true`로 나오면 권한 회수까지 정상입니다.
+   ```sql
+   select p.proname, has_function_privilege('anon', p.oid, 'EXECUTE') as anon_can_exec,
+          has_function_privilege('service_role', p.oid, 'EXECUTE') as service_role_can_exec,
+          p.proconfig
+   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.prosecdef = true;
+   ```
+4. **Project Settings → API**에서 `Project URL`, `anon public key`, `service_role secret key`를 복사해 둡니다.
+
+### ③ Vercel로 배포
+1. vercel.com → **Add New → Project** → GitHub 저장소 `banguldongja` **Import**.
+2. Framework Preset은 자동으로 **Next.js**로 잡힙니다(그대로 두기).
+3. **Environment Variables**에 아래 표의 값을 붙여넣습니다(값이 없는 항목은 나중에 추가해도 됩니다).
+4. **Deploy** → 1~2분 후 `https://<프로젝트>.vercel.app` 주소가 나옵니다. 이 주소에서 랜딩이 뜨면 첫 단계 성공입니다.
+5. 커스텀 도메인: Vercel 프로젝트 → **Settings → Domains** → 도메인 추가 → 안내되는 DNS 레코드를 도메인 등록처(또는 Cloudflare)에 등록.
+6. 리전은 `vercel.json`의 `regions: ["icn1"]`(서울)로 고정되어 있습니다. 1분 주기 크론(`/api/cron/recover`)은 **Vercel Pro** 플랜에서 동작합니다(Hobby는 1일 1회 제한).
+
+### ④ 포트원(PortOne) V2 설정
+1. 포트원 콘솔 → **결제 연동 → 채널 관리**: 카드 채널과(원하면) 간편결제 채널을 만든 뒤 **채널 키**를 복사 → `NEXT_PUBLIC_PORTONE_CHANNEL_KEY_CARD`, `NEXT_PUBLIC_PORTONE_CHANNEL_KEY_EASY_PAY`.
+2. **상점 ID** → `NEXT_PUBLIC_PORTONE_STORE_ID`.
+3. **API Secret** → `PORTONE_API_SECRET`.
+4. **결제알림(Webhook) 관리** → URL `https://<도메인>/api/payments/webhook` 등록 → 발급된 **Webhook Secret** → `PORTONE_WEBHOOK_SECRET`.
+5. 모바일 결제 복귀 URL: `https://<도메인>/payment/complete` (콘솔의 리다이렉트 설정 또는 채널 설정에 등록).
+6. 환경 변수를 바꾼 뒤에는 Vercel에서 **Redeploy** 해야 반영됩니다(`NEXT_PUBLIC_*` 값은 빌드 시 번들에 들어갑니다).
+
+### ⑤ 배포 전에 꼭 채워야 하는 값 — `src/lib/config/bizInfo.ts`
+`TODO_ACTUAL_BIZ_INFO`의 값만 바꾸면 푸터·약관·방침·환불·사이트맵에 한꺼번에 반영됩니다.
+
+| 상수 | 의미 | 예시 |
+|---|---|---|
+| `mailOrderRegNo` | 통신판매업 신고번호 | `제2026-대전대덕-0000호` |
+| `landlinePhone` | 고객센터 유선/070 번호(휴대폰 번호는 PG 심사 불가) | `042-000-0000` |
+| `supportEmail` | 고객센터 이메일 | `help@banguldongja.kr` |
+| `domain` | 실제 도메인(사이트맵·robots·metadataBase) | `banguldongja.kr` |
+| `pgCompanyName` | 계약 완료된 PG사명 | `㈜토스페이먼츠` |
+| `promoEndDate` | 오픈 특가 종료일(결제창에 `~종료일` 표시) | `2027-02-28` |
+
+---
+
+## 4. 환경 변수 목록
+
+`.env.example`과 동일합니다. “없을 때 동작” 열을 보고 **첫 배포**에서는 비워 두어도 됩니다.
+
+| 변수 | 필수도 | 어디서 | 없을 때 동작 |
+|---|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | 필수(결제) | Supabase → Settings → API | 주문·조회·결제 라우트가 503 안내 |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | 선택 | 〃 | 현재 서버 코드는 service_role만 사용(브라우저 직접 DB 접근 없음) |
+| `SUPABASE_SERVICE_ROLE_KEY` | 필수(결제) | 〃 | 위와 동일(503). **절대 브라우저 노출 금지** |
+| `GEMINI_API_KEY` | 필수(AI) | Google AI Studio | 무료 맛보기는 규칙 기반 기본 요약으로 폴백, 유료 생성은 실패 처리 |
+| `PORTONE_API_SECRET` | 필수(결제) | 포트원 콘솔 → API Secret | 결제 검증 라우트 503 |
+| `PORTONE_WEBHOOK_SECRET` | 필수(결제) | 포트원 콘솔 → 웹훅 관리 | 웹훅 라우트 503 |
+| `NEXT_PUBLIC_PORTONE_STORE_ID` | 필수(결제) | 포트원 콘솔 | 결제 버튼이 “결제 준비 중” 안내 |
+| `NEXT_PUBLIC_PORTONE_CHANNEL_KEY_CARD` | 필수(결제) | 포트원 채널 키 | “선택하신 결제 수단이 아직 연결되지 않았습니다.” |
+| `NEXT_PUBLIC_PORTONE_CHANNEL_KEY_EASY_PAY` | 선택 | 포트원 채널 키 | 간편결제 버튼이 화면에 나타나지 않음 |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | 권장 | Upstash Redis | 인스턴스별 인메모리 Rate Limit(개발용)으로 대체, 캐시 없음 |
+| `CRON_SECRET` | 권장 | 직접 만든 긴 무작위 문자열 | 크론 라우트가 401(크론 실행 불가) |
+| `OPS_ALERT_WEBHOOK_URL` | 선택 | Slack/Discord Incoming Webhook | 자동 환불 실패 시 서버 로그로만 기록 |
+| `NEXT_PUBLIC_LOADING_VIDEO_URL` / `NEXT_PUBLIC_LOADING_POSTER_URL` | 선택 | Cloudflare R2 공개 URL | 로딩 화면에 방울(“命”) 애니메이션 폴백 |
+
+---
+
+## 5. 검증 결과 (2026-12-26, 이 작업실에서 실제 실행)
+
+이 작업실에 Node가 없어 보이는 상태여서, 포터블 Node v22.24.0 바이너리를 작업실 `tmp/`에 내려받아 **실제로 설치·타입검사·테스트·빌드·기동**까지 확인했습니다.
+
+| 항목 | 결과 |
+|---|---|
+| `npm install` | 성공(lock 생성, 149 패키지). ※ `vitest@^4.1.12`는 npm 10.9.9 arborist 오류(`Cannot read properties of null (reading 'edgesOut')`)로 설치 실패 → `vitest@^3.2.7`로 고정 |
+| `npx tsc --noEmit` | **오류 0** (수정 1건: `verifyPayment.ts`의 `payment.status` 문자열 보간을 `String(...)`으로 감쌈) |
+| `npm test` (vitest) | **9/9 통과** — 단, 2건은 원본 테스트/엔진을 아래 “알려진 차이”대로 손봄 |
+| `npm run build` (환경 변수 0개) | **성공** — 정적 17개 라우트(/, /lookup, /terms, /privacy, /refund, /payment/complete, /robots.txt, /sitemap.xml) + 동적 API 7개, Tailwind CSS 38KB 생성 |
+| `next start` 스모크 테스트 | `/` 200(방울동자 렌더), `/lookup`·`/terms`·`/privacy`·`/refund`·`/robots.txt`·`/sitemap.xml`·`/payment/complete`·`/report/<가짜토큰>` 200, `POST /api/saju/preview` 200(RULE 요약, `previewSource:"RULE"`), 존재하지 않는 양력 400, 없는 윤달 400, `/api/orders`·`/api/reports/lookup`·`/api/payments/verify`·`/api/payments/webhook`·`/api/cron/recover`·`/api/reports/<토큰>` 모두 503(안내 문구), 무료 맛보기 11번째 호출 429(Rate Limit 동작) |
+| `robots.txt` / `sitemap.xml` | `/report/`·`/payment/`·`/lookup`·`/api/` 차단 규칙 확인, sitemap은 도메인 TODO라 `https://example.com`으로 임시 생성 |
+
+### 빌드에서 문제가 될 수 있는 지점(확인 결과)
+- **모듈 최상단 `process.env.X!` 제거**: `new GoogleGenAI({apiKey: process.env.GEMINI_API_KEY!})`는 키가 없으면 **생성자에서 즉시 throw**하는 것을 SDK 소스에서 확인했고, `@portone/server-sdk`, `@supabase/supabase-js`, `@upstash/*`도 모두 lazy 초기화(`getGenAI`, `getPortoneClient`, `supabaseAdmin` Proxy, `getRedisClient`)로 바꿨습니다. → import만으로는 예외가 나지 않음.
+- **`@google/genai` 1.x 고정**: 최신은 3.x지만 코드가 쓰는 `Type`·`responseSchema`·`thinkingConfig`·`candidates[0].finishReason` API가 1.x(1.52.0) 기준으로 확인되어 `^1.52.0`으로 고정했습니다. 2.x/3.x로 올릴 때는 API 변경을 확인하세요.
+- **Zod**: `^4.6.7` 설치 확인. `validation.ts`는 Zod v4 문법(`{ error: ... }`, `code: "custom"`) 그대로 타입검사 통과.
+- **Tailwind v4**: 기존 컴포넌트가 쓰는 `bg-slate-900`·`text-amber-300` 등 유틸리티가 실제 CSS로 생성되는 것을 빌드 산출물에서 확인했습니다.
+- **`next-env.d.ts`**: Next가 빌드 때 `.next/types/routes.d.ts` 참조를 자동 추가합니다(빌드 후 원래대로 돌려 두었습니다).
+
+---
+
+## 6. 알려진 차이 (Gemini 최신 수정본 대비 이번 조립에서 바꾼 것)
+
+### A. 새로 작성한 파일 (Gemini 산출물에 없던 것)
+- 앱 셸: `src/app/layout.tsx`, `page.tsx`, `globals.css`, `robots.ts`, `sitemap.ts`
+- 랜딩 UI: `components/HomeClient.tsx`, `SiteHeader.tsx`, `SiteFooter.tsx`, `LookupForm.tsx`, `app/lookup/page.tsx`
+- 법률 페이지: `app/terms/page.tsx`, `app/privacy/page.tsx`(GEMINI 6④ 내용 반영), `app/refund/page.tsx`
+- 상품 표시 카탈로그: `lib/config/products.ts`(프로토타입의 6종 가격·목차 → DB 시드와 동일)
+- 서버 공통: `lib/supabase/admin.ts`, `lib/ai/gemini.ts`, `lib/portone/client.ts`, `lib/http/rateLimit.ts`
+- 설정: `package.json`, `tsconfig.json`, `next.config.ts`, `postcss.config.mjs`, `vercel.json`, `vitest.config.ts`, `.env.example`, `.gitignore`
+
+### B. 그대로 가져온 파일 (Gemini 최종 수정본)
+- `lib/saju/validation.ts`(1be59 v4 문법), `lib/saju/policy.ts`(d5a9), `lib/saju/manseryeok.d.ts`·`manseryeok.js`(work 원본, 아래 1곳만 보강), `lib/orders/paymentId.ts`(8ff5), `lib/ai/prompts.ts`·`schemas.ts`(1be59), `lib/ai/generateReport.ts`(6b51, 클라이언트 초기화만 lazy로 변경), `lib/portone/verifyPayment.ts`(1be59, lazy 변경 + TS 1건 수정), `app/api/orders/route.ts`(8ff5), `app/api/reports/lookup/route.ts`(8ff5, Rate Limit 헬퍼 교체), `app/api/payments/verify/route.ts`(6b51), `app/api/payments/webhook/route.ts`(1be59, 아래 C-4), `app/api/reports/[token]/route.ts`(6b51 + READY 403 가드·paymentId), `app/api/cron/recover/route.ts`(6b51), `components/BirthInputForm.tsx`(1be59, submitLabel prop 추가), `components/PayButton.tsx`(1be59, storeId 가드 추가), `components/ReviewsSection.tsx`(1be59), `components/VideoLoadingOverlay.tsx`(Long message, 영상 없을 때 폴백 추가), `app/payment/complete/page.tsx`(Long message, 주문번호 표시 추가), `app/report/[token]/page.tsx`·`ReportPageClient.tsx`(6b51 + 아래 C-5), `supabase/migrations/001`(Long message 그대로)·`002`(0b3e 최종본 그대로), `lib/saju/__tests__/manseryeok.test.ts`(1be59, 케이스 2 기대값 수정)
+
+### C. 판단해서 바꾼 것
+1. **만세력 엔진 — 없는 윤달 검증 추가** (`src/lib/saju/manseryeok.js`)
+   `korean-lunar-calendar@0.3.6`은 그 해에 없는 윤달(예: 2024년 윤2월)을 요청하면 오류 없이 **평달로 조용히 바꿔** 계산합니다. 윤달 체크 실수로 다른 날짜가 계산되는 것을 막으려고, 변환 결과의 `getLunarCalendar().intercalation`이 요청한 `isLeapMonth`와 다르면 `SajuInputError("입력하신 음력 달에는 윤달이 없어요…")`를 던지게 했습니다(테스트 8 통과). 계산 로직은 건드리지 않았습니다.
+2. **단위 테스트 케이스 2의 시주 기대값: `癸巳` → `壬辰`**
+   서비스 정책은 진태양시 **−32분 보정**이고(`policy.ts`의 12지시 표: 진시 07:32~09:31 KST), 1994-02-04 09:15 KST는 보정 후 08:43 → **진시(辰)** → 일간 辛 기준 오호둔으로 **壬辰**입니다. `癸巳`(사시)는 KST 09:32 이후라 보정 전 시각을 기준으로 적힌 초안 기대값으로 보입니다. 연·월주(`癸酉 乙丑`)와 입춘 후(`甲戌 丙寅`)는 그대로 통과했습니다.
+3. **의존성 고정**
+   - `korean-lunar-calendar` **0.3.6 고정**: 0.4.0(2026-06)은 KARI 기준으로 바뀐 새 버전이라 엔진 v2 검증 시점(0.3.x)과 동작이 다를 수 있어 고정했습니다.
+   - `vitest` **^3.2.7**: ^4.1.12는 npm 10.9.9에서 설치 크래시.
+   - `@google/genai` **^1.52.0**, `@portone/server-sdk` **^0.21.0**, `@portone/browser-sdk` **^0.2.3**, `next` **^15.5.31**, `react`/`react-dom` **^19.1.0**(설치 시 19.3.1), `zod` **^4.6.7**, `@supabase/supabase-js` **^2.121.0**, `@upstash/ratelimit` **^2.2.4**, `@upstash/redis` **^1.41.1**, `typescript` **^5.9.3**.
+4. **포트원 웹훅 `Transaction.PartialCancelled` — 취소 금액 필드 확인 결과 반영**
+   GEMINI_FIX_ADDENDUM_2 ⑦의 미확인 항목: 설치되는 `@portone/server-sdk@0.21.0` 타입 정의에서 `Transaction.PartialCancelled`(및 `Cancelled`) 웹훅 `data`는 `{ paymentId, storeId, transactionId, cancellationId }`뿐이고 **`cancelledAmount` 필드는 없습니다**(초기 코드는 이 필드를 참조). 그래서 웹훅 처리 시 `payment.getPayment(paymentId)`로 결제를 조회해 `amount.cancelled`(누적 취소 금액)를 읽어 `orders.partial_cancelled_amount`에 기록하도록 바꿨습니다. 조회 실패 시 상태는 `PARTIAL_CANCELLED`로 두고 금액은 0으로 남습니다.
+5. **리포트 화면 보강** (`ReportPageClient.tsx`)
+   6b51 최신본에서 빠져 있던 **개운 가이드(luckyGuide)·마무리 인사(closingMessage)** 섹션을 1be59 초기본에서 되살렸고, `compatibilityMeta`(궁합 점수)·`newYearMeta`(2027 월별 12개월)·`wealthMeta`(3개년 재물운) 표시를 추가했습니다. 또한 애드덤 A의 “주문번호를 크게 표시” 요구에 맞춰 `GET /api/reports/[token]` 응답에 `paymentId`를 추가하고 결과 화면 하단에 **주문번호 복사 버튼**을 넣었습니다.
+6. **`GET /api/reports/[token]`에 READY 403 가드 추가**(8ff5 보강 주석 반영), `POST`는 try/catch로 500 응답 보강.
+7. **환경 변수 미설정 방어(모든 라우트)**: `isSupabaseConfigured()`/`isPortOneConfigured()` 검사를 먼저 해서 친절한 503 JSON을 돌려줍니다.
+8. **무료 맛보기 폴백·캐시 정책**: `GEMINI_API_KEY`가 없거나 Gemini 호출/JSON 파싱/Zod 검증이 2회 모두 실패하면 **규칙 기반 기본 요약**(일간·오행 분포·2027 세운 기반)을 만들어 `previewSource: "RULE"`로 표시합니다. Redis 24시간 캐시는 `previewSource: "AI"` 결과만 저장합니다(나중에 AI 키를 넣어도 옛 규칙 요약이 24시간 남지 않게).
+9. **Rate Limit**: Upstash Redis가 설정돼 있으면 슬라이딩 윈도우(분당 10회), 없으면 인메모리 폴백(개발·첫 배포용), Redis 오류 시에는 메모리 폴백으로 계속 처리.
+10. **기타 UI 보강**: `VideoLoadingOverlay`는 영상 URL이 없으면 네이비·골드 배경에 흔들리는 “命” 방울 애니메이션을 보여줍니다. `PayButton`은 `NEXT_PUBLIC_PORTONE_STORE_ID`가 없으면 결제창 호출 전에 안내합니다. `BirthInputForm`에 선택 `submitLabel` prop(무료 맛보기 버튼 문구용)을 추가했습니다. `payment/complete` 오류 화면에 주문번호와 “주문번호로 내 풀이 조회하기” 버튼을 추가했습니다.
+11. **`bizInfo.ts`**: `resolveSiteUrl()`, `actualOrUndefined()` 헬퍼 추가, `privacyVersion` 추가(방침 시행일). 푸터·약관 등에는 `TODO_` 문자열이 그대로 노출되지 않고 “신고 완료 후 게시/준비 중”으로 표시됩니다.
+12. **`robots.ts`**: `resolveSiteUrl()` 기반 sitemap, `/lookup` 추가 차단.
+13. **`.env.example` 추가**: 환경 변수 이름·설명·미설정 시 동작.
+
+---
+
+## 7. 남은 위험 · 배포 후 확인할 것
+
+1. **실제 결제 E2E 미확인**: Supabase·포트원·Gemini 키가 없어 · 주문 생성 → 결제창 → `/payment/complete` → verify(RPC `confirm_order_atomic`) → `after()` AI 생성 → 결과 표시 → 웹훅 → 내 풀이 조회 · 자동 환불까지의 실제 흐름은 실행해 보지 못했습니다. **소액 테스트 결제 1건 → 취소/환불**로 반드시 확인하세요.
+2. **Gemini 응답이 Zod 조건을 못 채울 가능성**: 섹션 본문 300~650자, 12개월 태그 배분(BEST 2·CAUTION 2), 3개년 순서 등 조건이 엄격합니다. 실패하면 3회 재시도(회당 14초 타임아웃) 후 자동 전액 환불(주문 `CANCELLED`) 또는 `REFUND_PENDING`으로 갑니다. 실제 모델 응답으로 6종 상품을 한 번씩 생성해 보며 환불로 빠지는 빈도를 확인하는 것이 좋습니다.
+3. **자동 환불 실패 시**: 포트원 `cancelPayment` 응답의 `cancellation.status`가 `SUCCEEDED`일 때만 `CANCELLED`로 바꾸고, 아니면 `REFUND_PENDING` + 운영 알림(`OPS_ALERT_WEBHOOK_URL`, 미설정 시 로그)로 남깁니다. 운영 알림 웹훅을 설정해 두세요.
+4. **1분 크론은 Vercel Pro 전제**: Hobby 플랜에서는 `* * * * *` 크론이 동작하지 않아 멈춘 생성 복구가 지연됩니다. (웹훅/after가 정상이면 복구는 거의 필요 없습니다.)
+5. **`Transaction.PartialCancelled` 금액**: 웹훅 시점에 포트원 단건 조회가 실패하면 부분취소 금액이 0으로 남습니다(상태는 `PARTIAL_CANCELLED`). 포트원 콘솔에서 확인 가능.
+6. **Vercel 빌드 환경의 npm 버전**: 이 작업실에서는 npm 10.9.9로 설치·빌드 성공을 확인했습니다. Vercel이 더 새 npm을 쓰더라도 `package-lock.json`이 있어 재현 설치됩니다(lock은 이 환경에서 생성됨). 문제가 생기면 Vercel 프로젝트 설정의 Node.js Version을 **22.x**로 맞추세요.
+7. **`products` 테이블 가격과 `src/lib/config/products.ts`**: 화면 표시 가격은 카탈로그 상수, 실제 청구는 DB `products.sale_price`입니다. 가격을 바꿀 때는 **둘 다** 고쳐야 합니다.
+8. **사업자 정보 TODO**: `bizInfo.ts`의 6개 TODO 값(통신판매업 신고번호·고객센터 번호/이메일·도메인·PG사명·특가 종료일)을 채워야 PG 심사·법정 표시 의무가 충족됩니다.
+9. **ESLint 미설치**: `next build`는 타입 검사만 수행합니다(ESLint 설정 없음). 필요하면 `eslint`·`eslint-config-next`를 추가하세요.
+10. **약관·방침·환불 문안**은 법률 자문이 아닌 초안입니다. PG 심사·출시 전 검토를 권합니다.
+
+---
+
+## 8. 문의·참고 문서
+- `work/banguldongja/STATUS.md` — 전체 남은 일 체크리스트
+- `work/banguldongja/GEMINI_FIX_PROMPT.md`, `GEMINI_FIX_ADDENDUM.md`, `GEMINI_FIX_ADDENDUM_2.md` — 코드 리뷰·수정 이력
+- `work/banguldongja/naver_ads_v2.md` — 네이버 파워링크 문안(규격 준수 수정본)
