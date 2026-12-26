@@ -14,13 +14,7 @@ export default function LookupPage() {
     <>
       <SiteHeader />
       <main className="mx-auto w-full max-w-md px-4 pb-10 pt-8">
-        <h1 className="font-serif-ko text-xl font-bold text-white">내 풀이 다시보기</h1>
-        <p className="mt-1 text-xs text-slate-400">
-          결제하신 주문번호로 전용 조회 링크를 다시 열어드려요.
-        </p>
-        <div className="mt-5">
-          <LookupForm />
-        </div>
+        <LookupForm />
       </main>
       <SiteFooter />
     </>

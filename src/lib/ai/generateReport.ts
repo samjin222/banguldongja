@@ -4,8 +4,9 @@ import type { SajuResult } from "@/lib/saju/manseryeok";
 import type { ProductCode } from "@/lib/saju/validation";
 import { getGenAI, isAiConfigured } from "./gemini";
 import { getPortoneClient } from "@/lib/portone/client";
-import { BANGULDONGJA_SYSTEM_PROMPT, buildUserPrompt } from "./prompts";
-import { getGeminiResponseSchema, ProductReportZodMap } from "./schemas";
+import { normalizeLocale } from "@/lib/i18n/config";
+import { buildSystemPrompt, buildUserPrompt } from "./prompts";
+import { getGeminiResponseSchema, getProductReportZod } from "./schemas";
 
 const ATTEMPT_TIMEOUT_MS = 14_000;
 const MAX_ATTEMPTS_PER_RUN = 3;
@@ -134,6 +135,7 @@ export async function generateAndSaveReport(
         id,
         payment_id,
         status,
+        saju_input,
         products!inner ( code )
       )
     `
@@ -150,6 +152,7 @@ export async function generateAndSaveReport(
     id: string;
     payment_id: string;
     status: string;
+    saju_input: unknown;
     products: { code: ProductCode };
   };
 
@@ -178,14 +181,19 @@ export async function generateAndSaveReport(
   }
 
   const productCode = orderInfo.products.code;
+  // 주문 언어는 orders.saju_input.locale에 항상 저장된다(003 마이그레이션 전에도 동작, 없으면 ko).
+  const orderLocale =
+    orderInfo.saju_input && typeof orderInfo.saju_input === "object"
+      ? normalizeLocale((orderInfo.saju_input as { locale?: unknown }).locale)
+      : "ko";
   const rawSaju = report.saju_json as
     | SajuResult
     | { me: SajuResult; partner?: SajuResult };
   const payload = "me" in rawSaju ? rawSaju : { me: rawSaju };
 
-  const userPrompt = buildUserPrompt(productCode, payload);
-  const responseSchema = getGeminiResponseSchema(productCode);
-  const zodValidator = ProductReportZodMap[productCode];
+  const userPrompt = buildUserPrompt(productCode, payload, orderLocale);
+  const responseSchema = getGeminiResponseSchema(productCode, orderLocale);
+  const zodValidator = getProductReportZod(productCode, orderLocale);
 
   let lastErrorMsg = "Unknown AI error";
 
@@ -214,7 +222,7 @@ export async function generateAndSaveReport(
             model: "gemini-2.5-flash",
             contents: userPrompt,
             config: {
-              systemInstruction: BANGULDONGJA_SYSTEM_PROMPT,
+              systemInstruction: buildSystemPrompt(orderLocale),
               responseMimeType: "application/json",
               responseSchema,
               temperature: 0.7,

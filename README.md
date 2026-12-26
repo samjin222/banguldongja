@@ -8,6 +8,7 @@
 - 만세력 엔진: `src/lib/saju/manseryeok.js` (순수 JS, VSOP87D 내장, 외부 천문 패키지 불필요)
 
 > 아래 “검증 결과”대로 이 폴더에서 `npm install` → `tsc --noEmit` → `npm test`(9/9 통과) → `npm run build`(환경 변수 0개) → `next start` 스모크 테스트까지 실제로 실행해 확인했습니다.
+> **2026-12-27 추가**: 한·영·일(ko/en/ja) 다국어(UI·무료 맛보기·유료 AI 풀이·약관 요약)와 방울동자 캐릭터 이미지·10초 로딩 영상 연결을 반영하고 다시 검증했습니다(아래 5장 끝 “다국어·미디어 반영 후 재검증”).
 > 단, **실제 결제·AI·DB 호출(E2E)** 은 API 키가 없어 확인하지 못했습니다(아래 “남은 위험” 참고).
 
 ---
@@ -29,58 +30,71 @@ site/
 ├── README.md                        이 문서
 ├── supabase/migrations/
 │   ├── 001_banguldongja_init.sql    상품·주문·리포트 테이블, RLS, 90일 자동 파기(pg_cron)
-│   └── 002_banguldongja_v2.sql      번들 상품 2종·동의 컬럼·REFUND_PENDING·payment_events·RPC·EXECUTE 권한 회수(최종본)
+│   ├── 002_banguldongja_v2.sql      번들 상품 2종·동의 컬럼·REFUND_PENDING·payment_events·RPC·EXECUTE 권한 회수(최종본)
+│   └── 003_add_locale.sql           [선택] 주문 언어(locale) 컬럼 추가·백필 — 실행하지 않아도 사이트 정상 동작
+├── public/
+│   ├── images/bangul-hero.png       방울동자 캐릭터 대표 이미지(히어로·OG/Twitter 카드)
+│   ├── images/bangul-loading-poster.png  로딩 영상 포스터/대체 이미지
+│   └── videos/bangul-loading.mp4    10초 로딩 동영상
 └── src/
     ├── app/
-    │   ├── layout.tsx               루트 레이아웃·전역 메타데이터(OG/키워드)
+    │   ├── layout.tsx               루트 레이아웃·전역 메타데이터(OG/Twitter 이미지)·I18nProvider
     │   ├── globals.css              Tailwind v4 import + 네이비·골드 테마 + 법률 문서 타이포
     │   ├── page.tsx                 홈(헤더 + 랜딩/무료맛보기/상품/결제 + 푸터)
     │   ├── robots.ts                크롤링 규칙(/report·/payment·/lookup·/api 차단, sitemap)
     │   ├── sitemap.ts               공개 페이지 4개 사이트맵
-    │   ├── terms/page.tsx           이용약관
-    │   ├── privacy/page.tsx         개인정보처리방침(위탁·국외이전 표 포함)
-    │   ├── refund/page.tsx          환불 규정(청약철회 제한·자동 환불)
-    │   ├── lookup/page.tsx          “내 풀이 다시보기” 페이지
-    │   ├── payment/complete/page.tsx  결제 후 검증·리다이렉트 복귀 페이지(주문번호 표시)
+    │   ├── terms/page.tsx           이용약관(EN/JA 선택 시 상단 요약 안내)
+    │   ├── privacy/page.tsx         개인정보처리방침(위탁·국외이전 표 포함, EN/JA 요약 안내)
+    │   ├── refund/page.tsx          환불 규정(청약철회 제한·자동 환불, EN/JA 요약 안내)
+    │   ├── lookup/page.tsx          “내 풀이 다시보기” 페이지(문구는 LookupForm에서 다국어 렌더)
+    │   ├── payment/complete/page.tsx  결제 후 검증·리다이렉트 복귀 페이지(주문번호 표시·다국어)
     │   ├── report/[token]/page.tsx  리포트 서버 래퍼(metadata robots noindex)
-    │   ├── report/[token]/ReportPageClient.tsx  리포트 화면(폴링·로딩영상·결과·주문번호)
+    │   ├── report/[token]/ReportPageClient.tsx  리포트 화면(폴링·로딩영상·결과·주문번호·다국어)
     │   └── api/
-    │       ├── saju/preview/route.ts         무료 맛보기(만세력 계산 + AI/규칙 요약 + Rate Limit + 캐시)
-    │       ├── orders/route.ts               주문(READY) 생성 — bangul_ 주문번호, 동의 시각 기록
+    │       ├── saju/preview/route.ts         무료 맛보기(만세력 계산 + AI/규칙 요약, locale별 ko/en/ja + 캐시 키에 언어 포함)
+    │       ├── orders/route.ts               주문(READY) 생성 — bangul_ 주문번호, 동의 시각·locale 기록(saju_input.locale + 선택적 locale 컬럼)
     │       ├── payments/verify/route.ts      결제 검증(결제창 복귀 시) → PAID 확정 + after()로 AI 생성
     │       ├── payments/webhook/route.ts     포트원 웹훅(서명 검증·webhook-id 멱등·취소/부분취소/실패)
     │       ├── reports/[token]/route.ts      리포트 조회(GET 폴링: 202/403/409/410) + 실패 재시도(POST 락)
     │       ├── reports/lookup/route.ts       주문번호로 다시보기 조회(READY 차단·Rate Limit)
     │       └── cron/recover/route.ts         멈춘 GENERATING 복구(1분 크론, 1건씩 after 위임)
     ├── components/
-    │   ├── HomeClient.tsx           랜딩 본문(히어로·무료 맛보기 결과·상품 카드·주문 패널·후기·안내)
-    │   ├── BirthInputForm.tsx       생년월일·시각 입력(정확 시각/12지시/시 모름, 음력·윤달, 궁합 2인)
-    │   ├── PayButton.tsx            결제 버튼(카드/간편결제 채널 분리, 만14세·환불제한 동의, 포트원 V2 호출)
-    │   ├── VideoLoadingOverlay.tsx  10초 로딩 화면(영상 없으면 방울 애니메이션 폴백)
-    │   ├── ReviewsSection.tsx       “후기 준비 중”(가짜 후기·평점 없음)
-    │   ├── LookupForm.tsx           주문번호 조회 폼·결과 카드
-    │   ├── SiteHeader.tsx           상단 헤더(무료 맛보기·운세 상품·내 풀이)
-    │   └── SiteFooter.tsx           사업자 정보·약관 링크·AI 고지·면책 문구
+    │   ├── HomeClient.tsx           랜딩 본문(히어로 캐릭터 이미지·무료 맛보기 결과·상품 카드·주문 패널·후기·안내·다국어)
+    │   ├── BirthInputForm.tsx       생년월일·시각 입력(정확 시각/12지시/시 모름, 음력·윤달, 궁합 2인·다국어)
+    │   ├── PayButton.tsx            결제 버튼(카드/간편결제, 만14세·환불제한 동의, 포트원 V2 호출, 주문에 locale 전송)
+    │   ├── VideoLoadingOverlay.tsx  10초 로딩 화면(기본 /videos/bangul-loading.mp4·포스터, env 우선, 실패 시 방울 애니메이션 폴백)
+    │   ├── ReviewsSection.tsx       “후기 준비 중”(가짜 후기·평점 없음·다국어)
+    │   ├── LookupForm.tsx           주문번호 조회 폼·결과 카드·제목(다국어)
+    │   ├── LegalLanguageNotice.tsx  약관·방침·환불 상단 EN/JA 요약 안내(한국어 선택 시 미표시)
+    │   ├── SiteHeader.tsx           상단 헤더(무료 맛보기·운세 상품·내 풀이 + KO·EN·JA 언어 전환)
+    │   └── SiteFooter.tsx           사업자 정보·약관 링크·AI 고지·면책 문구(다국어)
     └── lib/
         ├── saju/manseryeok.js       만세력 엔진 v2(계산) — 원본 그대로 + 윤달 검증 1곳 보강
         ├── saju/manseryeok.d.ts     엔진 타입 선언
         ├── saju/policy.ts           진태양시 −32분·NEXT_DAY·2027 세운 정책, 12지시 변환표
-        ├── saju/validation.ts       Zod v4 검증 스키마(상품·입력·동의·만14세)
+        ├── saju/validation.ts       Zod v4 검증 스키마(상품·입력·동의·만14세·locale)
         ├── saju/__tests__/manseryeok.test.ts  엔진 단위 테스트 9케이스
-        ├── ai/prompts.ts            상품별(6종) 시스템/유저 프롬프트와 목차 ID
-        ├── ai/schemas.ts            리포트 Zod 검증 + Gemini responseSchema 빌더
-        ├── ai/generateReport.ts     AI 생성(재시도·시간예산) + 실패 시 자동 전액 환불/REFUND_PENDING
+        ├── ai/prompts.ts            상품별(6종) 한국어/영어/일본어 시스템·유저 프롬프트와 목차 ID
+        ├── ai/schemas.ts            리포트 Zod 검증(언어별 글자 수 기준) + Gemini responseSchema 빌더
+        ├── ai/generateReport.ts     AI 생성(주문 locale로 언어 결정·재시도) + 실패 시 자동 전액 환불/REFUND_PENDING
         ├── ai/gemini.ts             Gemini 클라이언트 lazy 초기화(키 없으면 요청 시점 예외)
+        ├── i18n/config.ts           ko·en·ja 언어 설정(localStorage 키·html lang·짧은 라벨)
+        ├── i18n/locales/ko.ts       한국어 문구(기준 타입 Messages)
+        ├── i18n/locales/en.ts       영어 문구
+        ├── i18n/locales/ja.ts       일본어 문구
+        ├── i18n/messages.ts         언어별 문구 묶음 + {placeholder} 치환 헬퍼
+        ├── i18n/I18nProvider.tsx    경량 i18n Context(localStorage + <html lang> + useI18n)
+        ├── i18n/saju-terms.ts       오행·십성 이름, 금액·월 표기 언어별 변환
         ├── portone/verifyPayment.ts 결제 조회·금액 검증·RPC 확정·after() 백그라운드 생성
         ├── portone/client.ts        포트원 서버 클라이언트 lazy 초기화
         ├── orders/paymentId.ts      주문번호 접두사 bangul_·정규식·생성기
         ├── config/bizInfo.ts        사업자 정보 상수(TODO_ACTUAL_BIZ_INFO)와 URL 헬퍼
-        ├── config/products.ts       랜딩 상품 카탈로그(6종 가격·목차 — 화면 표시용)
+        ├── config/products.ts       랜딩 상품 카탈로그(6종 가격·목차·ko/en/ja 번역 — 화면 표시용)
         ├── http/rateLimit.ts        IP 판별 + Upstash Rate Limit(미설정 시 인메모리 폴백)
         └── supabase/admin.ts        Service Role 클라이언트 lazy Proxy + 설정 여부 확인
 ```
 
-파일 수: **56개**(package-lock 포함). GitHub 웹 업로드 한도(한 번에 100개) 안에 넉넉히 들어갑니다.
+파일 수: **68개**(package-lock 포함, `public/` 이미지·영상 3개와 i18n 파일 포함). GitHub 웹 업로드 한도(한 번에 100개) 안에 넉넉히 들어갑니다.
 `node_modules/`, `.next/`, `tsconfig.tsbuildinfo`는 이 폴더에 없습니다(올리지 마세요 — Vercel이 자동 설치·빌드합니다).
 
 ---
@@ -113,11 +127,19 @@ npm run build      # 프로덕션 빌드 (환경 변수 없이도 통과)
    - 숨김 파일 `.env.example`, `.gitignore`가 빠지지 않게 확인하세요(없어도 사이트는 뜨지만, `.gitignore`는 꼭 있는 편이 좋습니다).
 4. 아래 **Commit changes** → Commit.
 
+#### 이미 저장소가 있는 경우 — 2026-12-27 다국어·미디어 변경분 다시 올리기
+GitHub 저장소 화면 → **Add file → Upload files**로 아래 파일만 드래그하면 같은 경로의 기존 파일이 새 내용으로 바뀝니다(파일명·폴더 구조를 그대로 유지).
+- **새로 추가하는 파일(12개)**: `public/images/bangul-hero.png`, `public/images/bangul-loading-poster.png`, `public/videos/bangul-loading.mp4`, `supabase/migrations/003_add_locale.sql`, `src/lib/i18n/config.ts`, `src/lib/i18n/messages.ts`, `src/lib/i18n/I18nProvider.tsx`, `src/lib/i18n/saju-terms.ts`, `src/lib/i18n/locales/ko.ts`, `src/lib/i18n/locales/en.ts`, `src/lib/i18n/locales/ja.ts`, `src/components/LegalLanguageNotice.tsx`
+- **내용이 바뀌어 다시 올릴 파일**: `.env.example`, `README.md`, `src/app/layout.tsx`, `src/app/lookup/page.tsx`, `src/app/payment/complete/page.tsx`, `src/app/report/[token]/ReportPageClient.tsx`, `src/app/terms/page.tsx`, `src/app/privacy/page.tsx`, `src/app/refund/page.tsx`, `src/app/api/saju/preview/route.ts`, `src/app/api/orders/route.ts`, `src/components/BirthInputForm.tsx`, `src/components/HomeClient.tsx`, `src/components/LookupForm.tsx`, `src/components/PayButton.tsx`, `src/components/ReviewsSection.tsx`, `src/components/SiteFooter.tsx`, `src/components/SiteHeader.tsx`, `src/components/VideoLoadingOverlay.tsx`, `src/lib/ai/generateReport.ts`, `src/lib/ai/prompts.ts`, `src/lib/ai/schemas.ts`, `src/lib/config/products.ts`, `src/lib/saju/validation.ts`
+- GitHub 웹 업로드 화면은 한 번에 여러 파일을 끌어다 놓을 수 있습니다. 폴더째 끌어다 놓으면 경로가 유지됩니다. (`node_modules`, `.next`는 절대 올리지 마세요.)
+- 업로드 후 Vercel이 자동으로 새 배포를 만듭니다(또는 Vercel → Deployments → 최신 항목 → Redeploy).
+
 ### ② Supabase (DB) 만들기
 1. supabase.com → **New project** → 리전 **Northeast Asia (Seoul / ap-northeast-2)** → 비밀번호 저장.
 2. 왼쪽 **SQL Editor** → **New query** →
    - `supabase/migrations/001_banguldongja_init.sql` 내용을 붙여넣고 **Run**
    - `supabase/migrations/002_banguldongja_v2.sql` 내용을 붙여넣고 **Run**
+   - (2026-12-27 다국어 추가) `supabase/migrations/003_add_locale.sql` 내용을 붙여넣고 **Run** — **선택 사항**. 실행하지 않아도 주문·리포트는 정상 동작합니다(언어는 `orders.saju_input.locale`에 항상 저장됨). 실행하면 `orders.locale` 컴럼에도 같은 값이 기록됩니다.
 3. (확인) **Database → Extensions**에서 `pg_cron`이 켜져 있는지 확인. SQL Editor에서 아래가 `anon_can_exec=false`, `service_role_can_exec=true`로 나오면 권한 회수까지 정상입니다.
    ```sql
    select p.proname, has_function_privilege('anon', p.oid, 'EXECUTE') as anon_can_exec,
@@ -176,7 +198,7 @@ npm run build      # 프로덕션 빌드 (환경 변수 없이도 통과)
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | 권장 | Upstash Redis | 인스턴스별 인메모리 Rate Limit(개발용)으로 대체, 캐시 없음 |
 | `CRON_SECRET` | 권장 | 직접 만든 긴 무작위 문자열 | 크론 라우트가 401(크론 실행 불가) |
 | `OPS_ALERT_WEBHOOK_URL` | 선택 | Slack/Discord Incoming Webhook | 자동 환불 실패 시 서버 로그로만 기록 |
-| `NEXT_PUBLIC_LOADING_VIDEO_URL` / `NEXT_PUBLIC_LOADING_POSTER_URL` | 선택 | Cloudflare R2 공개 URL | 로딩 화면에 방울(“命”) 애니메이션 폴백 |
+| `NEXT_PUBLIC_LOADING_VIDEO_URL` / `NEXT_PUBLIC_LOADING_POSTER_URL` | 선택 | Cloudflare R2 등 공개 URL | 비워 두면 사이트에 포함된 `/videos/bangul-loading.mp4`와 `/images/bangul-loading-poster.png`를 사용. 영상이 없거나 실패하면 포스터+방울(“命”) 애니메이션 폴백 |
 
 ---
 
@@ -199,6 +221,18 @@ npm run build      # 프로덕션 빌드 (환경 변수 없이도 통과)
 - **Zod**: `^4.6.7` 설치 확인. `validation.ts`는 Zod v4 문법(`{ error: ... }`, `code: "custom"`) 그대로 타입검사 통과.
 - **Tailwind v4**: 기존 컴포넌트가 쓰는 `bg-slate-900`·`text-amber-300` 등 유틸리티가 실제 CSS로 생성되는 것을 빌드 산출물에서 확인했습니다.
 - **`next-env.d.ts`**: Next가 빌드 때 `.next/types/routes.d.ts` 참조를 자동 추가합니다(빌드 후 원래대로 돌려 두었습니다).
+
+### 다국어·미디어 반영 후 재검증 (2026-12-27, 환경 변수 0개)
+
+| 항목 | 결과 |
+|---|---|
+| `npx tsc --noEmit` | **오류 0** |
+| `npm test` (vitest) | **9/9 통과** |
+| `npm run build` | **성공** — 정적 17개 라우트·동적 API 7개 그대로. 첫 로드 JS: `/` 144kB, `/lookup` 132kB, `/terms`·`/privacy`·`/refund` 127kB, `/report/[token]` 130kB (i18n 문구·Provider 포함) |
+| `next start` 스모크 | `/` 200(히어로 `<img src="/images/bangul-hero.png">`·OG/Twitter `og:image` 태그·KO/EN/JA 버튼 3개·`<html lang="ko">`), `/lookup`·`/terms` 200 |
+| 무료 맛보기 API (RULE 폴백) | `locale:"ko"` → 한국어 요약, `locale:"en"` → “Looking at all eight characters… your innate Day Master is 癸, born with the Water (水) element…” 영어 요약, `locale:"ja"` → 日本語 요약, locale 생략 → ko. 응답의 `locale` 필드도 확인 |
+| 공개 파일 | `public/images/bangul-hero.png`(864×1152 PNG), `public/images/bangul-loading-poster.png`, `public/videos/bangul-loading.mp4` 포함 |
+| 참고 | 실제 Gemini 호출(영어·일본어 유료 리포트 생성)과 Supabase·포트원 E2E는 API 키가 없어 확인하지 못했습니다(아래 7장). |
 
 ---
 
@@ -237,6 +271,16 @@ npm run build      # 프로덕션 빌드 (환경 변수 없이도 통과)
 12. **`robots.ts`**: `resolveSiteUrl()` 기반 sitemap, `/lookup` 추가 차단.
 13. **`.env.example` 추가**: 환경 변수 이름·설명·미설정 시 동작.
 
+### D. 2026-12-27 추가 — 한·영·일 다국어 + 방울동자 캐릭터·로딩 영상
+1. **i18n (`src/lib/i18n/*`)**: `Locale = "ko" | "en" | "ja"`(기본 ko), `localStorage` 키 `bangul_locale`, `<html lang>` 동기화, `I18nProvider`/`useI18n()` Context. 헤더 우측 `KO · EN · JA` 전환 버튼. 문구는 `locales/ko.ts`를 기준 타입으로 `en.ts`·`ja.ts`를 같은 구조로 두어 타입 검사로 누락을 막았습니다.
+2. **번역 범위**: 헤더·푸터·홈(히어로·무료 맛보기 결과 포함)·사주 입력 폼·결제 버튼·주문번호 조회·로딩 오버레이·후기·결제 완료·리포트 화면·상품 6종(이름·부제·배지·혜택 목록). 오행·십성 용어는 원문 한자를 병기(예: `Water (水)`, `Seven Killings (偏官)`).
+3. **무료 맛보기 API**: 요청 본문 최상위 `locale`(기본 ko)을 받아 (a) Gemini 프롬프트와 응답 스키마 설명을 언어별로 바꾸고, (b) `GEMINI_API_KEY`가 없거나 실패할 때의 규칙 기반 폴백 요약도 en/ja로 생성, (c) Redis 캐시 키를 `bangul:preview:cache:v3:{locale}:{해시}`로 분리했습니다. 무료 맛보기 Zod 범위도 언어별로 완화(en: 80~1500자, ja: 50~800자).
+4. **주문·결제·유료 리포트**: `/api/orders`와 `validation.ts`에 `locale` 허용(누락 시 ko). **하위 호환**을 위해 locale은 `orders.saju_input` JSONB 안에 항상 함께 저장하고(예: `{...sajuInput, locale}` / `{me, partner, locale}`), `003_add_locale.sql`의 `orders.locale` 컬럼은 있으면 best-effort로 함께 기록합니다(컬럼이 없어도 주문은 정상 생성). `generateReport.ts`는 `orders.saju_input.locale`을 읽어 시스템·유저 프롬프트, Gemini responseSchema, Zod 검증 스키마를 언어별로 선택합니다.
+5. **언어별 글자 수 기준 (`schemas.ts`)**: 섹션 본문 ko 300~650자(기존), en 500~4,000자(약 180~320단어), ja 250~1,200자로 완화해 영어·일본어 생성 시 길이 때문에 Zod 검증이 실패해 불필요한 자동 환불로 가는 일을 줄였습니다.
+6. **약관·방침·환불**: 한국어 원문은 그대로 유지. EN/JA 선택 시 상단에 “편의를 위한 요약이며 법적 효력은 한국어 원문 기준” 안내와 핵심 요약(영어·일본어)을 `LegalLanguageNotice` 컴포넌트로 표시합니다.
+7. **미디어**: `HomeClient.tsx` 히어로에 `/images/bangul-hero.png`를 둥근 테두리·골드 글로우(`shadow`·`ring`·blur)와 3:4 비율(`aspect-[3/4]`, 모바일 210px·데스크톱 250px)로 배치. `VideoLoadingOverlay.tsx` 기본값을 `/videos/bangul-loading.mp4`·`/images/bangul-loading-poster.png`로 연결(환경변수 `NEXT_PUBLIC_LOADING_VIDEO_URL` / `NEXT_PUBLIC_LOADING_POSTER_URL`이 있으면 우선). 영상 로드 실패(`onError`) 시 포스터+방울 애니메이션 폴백. `layout.tsx` OpenGraph·Twitter 이미지에 `/images/bangul-hero.png` 연결(`VERCEL_URL`이 있으면 metadataBase 자동 보완).
+8. **DB 마이그레이션 `003_add_locale.sql`**: `orders.locale text not null default 'ko'` + check(`ko`,`en`,`ja`) + 기존 주문 백필(`saju_input->>'locale'`) + 인덱스. 001·002는 수정하지 않았습니다.
+
 ---
 
 ## 7. 남은 위험 · 배포 후 확인할 것
@@ -251,6 +295,10 @@ npm run build      # 프로덕션 빌드 (환경 변수 없이도 통과)
 8. **사업자 정보 TODO**: `bizInfo.ts`의 6개 TODO 값(통신판매업 신고번호·고객센터 번호/이메일·도메인·PG사명·특가 종료일)을 채워야 PG 심사·법정 표시 의무가 충족됩니다.
 9. **ESLint 미설치**: `next build`는 타입 검사만 수행합니다(ESLint 설정 없음). 필요하면 `eslint`·`eslint-config-next`를 추가하세요.
 10. **약관·방침·환불 문안**은 법률 자문이 아닌 초안입니다. PG 심사·출시 전 검토를 권합니다.
+11. **다국어 유료 리포트 실제 생성 미확인**: 영어·일본어 프롬프트·글자 수 기준(en 500~4,000자, ja 250~1,200자)은 실제 Gemini 호출로 검증하지 못했습니다. 배포 후 각 언어로 6종 상품을 한 번씩 생성해 보며 (a) 응답이 정말 영어·일본어인지, (b) Zod 검증(길이·태그 배분)을 통과하는지 확인하세요. 실패가 잦으면 `src/lib/ai/schemas.ts`의 `SECTION_LENGTH`와 `prompts.ts`의 분량 지시를 조정합니다.
+12. **`003_add_locale.sql`은 선택**: 실행하지 않아도 주문·리포트는 `orders.saju_input.locale`로 정상 동작합니다. 실행 후에는 `orders.locale` 컬럼에도 기록됩니다. (실행 전에는 앱의 컬럼 업데이트 오류를 무시하도록 처리됨.)
+13. **미디어 용량**: `public/videos/bangul-loading.mp4` 약 6.6MB, 이미지 2개 각 약 1.1MB를 저장소에 함께 올립니다. GitHub 파일당 100MB·저장소 권장 1GB 제한에는 문제없고, Vercel 배포 산출물에도 포함됩니다. 로딩 영상을 CDN(R2)으로 옮길 때는 환경변수만 지정하면 됩니다.
+14. **OG 이미지 절대 URL**: `bizInfo.ts`의 `domain`이 아직 TODO면 빌드 시 metadataBase를 `VERCEL_URL`로 자동 보완합니다(Vercel 배포에서 정상). 로컬 빌드에서만 `http://localhost:3000` 기준 경고가 나올 수 있습니다. 도메인을 채우면 경고도 사라집니다.
 
 ---
 

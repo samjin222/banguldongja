@@ -1,11 +1,22 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { resolveSiteUrl } from "@/lib/config/bizInfo";
+import { I18nProvider } from "@/lib/i18n/I18nProvider";
 
 const siteUrl = resolveSiteUrl();
+// BIZ_INFO.domain이 아직 TODO여도 Vercel 배포에서는 OG/Twitter 이미지 절대 URL이 잡히도록 보완
+const metadataBaseUrl =
+  siteUrl ?? (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null);
+
+const OG_IMAGE = {
+  url: "/images/bangul-hero.png",
+  width: 1280,
+  height: 720,
+  alt: "방울동자 캐릭터",
+};
 
 export const metadata: Metadata = {
-  ...(siteUrl ? { metadataBase: new URL(siteUrl) } : {}),
+  ...(metadataBaseUrl ? { metadataBase: new URL(metadataBaseUrl) } : {}),
   title: {
     default: "방울동자 | 2027 정미년 사주·궁합·재물운 정밀 풀이",
     template: "%s | 방울동자",
@@ -30,6 +41,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "ko_KR",
     siteName: "방울동자",
+    images: [OG_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "방울동자 | 2027 정미년 사주·궁합·재물운 정밀 풀이",
+    description:
+      "만세력 엔진으로 정확하게 세운 사주를 AI가 정갈하게 풀어드립니다. 무료 오행 요약 후 원할 때만 결제하세요.",
+    images: [OG_IMAGE.url],
   },
   robots: {
     index: true,
@@ -51,7 +70,7 @@ export default function RootLayout({
   return (
     <html lang="ko">
       <body className="min-h-dvh bg-[#060913] font-sans text-slate-100 antialiased">
-        {children}
+        <I18nProvider>{children}</I18nProvider>
       </body>
     </html>
   );

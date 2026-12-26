@@ -6,6 +6,8 @@ import * as PortOne from "@portone/browser-sdk/v2";
 import { useRouter } from "next/navigation";
 import type { SajuInput } from "@/lib/saju/manseryeok";
 import type { ProductCode } from "@/lib/saju/validation";
+import { useI18n } from "@/lib/i18n/I18nProvider";
+import { formatPrice } from "@/lib/i18n/saju-terms";
 
 type PayMethodChoice = "CARD" | "EASY_PAY";
 
@@ -30,6 +32,7 @@ export default function PayButton({
   sajuInput,
 }: PayButtonProps) {
   const router = useRouter();
+  const { locale, t, format } = useI18n();
   const [payMethod, setPayMethod] = useState<PayMethodChoice>("CARD");
   const [payerBirthYear, setPayerBirthYear] = useState<string>("");
   const [agreeAge14, setAgreeAge14] = useState(false);
@@ -55,34 +58,35 @@ export default function PayButton({
   const handlePayment = async () => {
     setErrorMsg(null);
     if (!isAgeValid) {
-      setErrorMsg("만 14세 이상 결제자 본인의 출생연도를 확인해 주세요.");
+      setErrorMsg(t.pay.errors.age);
       return;
     }
     if (!agreeAge14 || !agreeRefund) {
-      setErrorMsg("필수 동의 항목을 모두 체크해 주세요.");
+      setErrorMsg(t.pay.errors.agree);
       return;
     }
 
     const channelKey =
       payMethod === "EASY_PAY" ? EASY_PAY_CHANNEL_KEY : CARD_CHANNEL_KEY;
     if (!channelKey) {
-      setErrorMsg("선택하신 결제 수단이 아직 연결되지 않았습니다.");
+      setErrorMsg(t.pay.errors.channelMissing);
       return;
     }
     if (!process.env.NEXT_PUBLIC_PORTONE_STORE_ID) {
-      setErrorMsg("결제 준비 중이에요. 잠시 후 다시 시도해 주세요.");
+      setErrorMsg(t.pay.errors.notReady);
       return;
     }
 
     setIsLoading(true);
     try {
-      // 1. 서버에 사전 주문서(READY) 생성 요청 (동의 시각 및 연령 서버 재검증)
+      // 1. 서버에 사전 주문서(READY) 생성 요청 (동의 시각 및 연령 서버 재검증, 선택 언어 포함)
       const orderRes = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           productCode,
           sajuInput,
+          locale,
           agreeRefund: true,
           agreeAge14: true,
           payerBirthYear: parsedBirthYear,
@@ -91,7 +95,9 @@ export default function PayButton({
 
       const orderData = await orderRes.json();
       if (!orderRes.ok) {
-        throw new Error(orderData.error || "주문 생성에 실패했습니다.");
+        throw new Error(
+          locale === "ko" && orderData.error ? orderData.error : t.pay.errors.orderFailed
+        );
       }
 
       // 2. 포트원 V2 결제창 호출
@@ -111,7 +117,7 @@ export default function PayButton({
       if (!response) return; // 모바일 리다이렉트 진행 중
 
       if (response.code !== undefined) {
-        setErrorMsg(response.message || "결제가 취소되었습니다.");
+        setErrorMsg(response.message || t.pay.errors.cancelled);
         setIsLoading(false);
         return;
       }
@@ -121,7 +127,7 @@ export default function PayButton({
       );
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : "결제 요청 중 오류가 발생했습니다."
+        err instanceof Error ? err.message : t.pay.errors.requestFailed
       );
       setIsLoading(false);
     }
@@ -135,19 +141,19 @@ export default function PayButton({
           {hasDiscount && (
             <p className="text-xs text-slate-400">
               <span className="line-through">
-                정가 {regularPrice.toLocaleString()}원
+                {format(t.pay.regularPrice, { price: formatPrice(regularPrice, locale) })}
               </span>{" "}
               <span className="font-semibold text-amber-400">
-                {discountPct}% 오픈 특가
+                {format(t.pay.discountRate, { pct: discountPct })}
               </span>
-              {promoEndDate ? ` (~${promoEndDate})` : ""}
+              {promoEndDate ? format(t.pay.promoUntil, { date: promoEndDate }) : ""}
             </p>
           )}
           <p className="text-xl font-bold text-white">
-            {salePrice.toLocaleString()}원
+            {formatPrice(salePrice, locale)}
           </p>
         </div>
-        <span className="text-[11px] text-slate-400">건별 1회 결제 · 90일 열람</span>
+        <span className="text-[11px] text-slate-400">{t.pay.perOrderNote}</span>
       </div>
 
       {/* 결제 수단 선택 (EASY_PAY 채널 키가 설정된 경우에만 노출) */}
@@ -161,7 +167,7 @@ export default function PayButton({
               : "bg-slate-800 text-slate-400"
           }`}
         >
-          신용·체크카드
+          {t.pay.card}
         </button>
         {EASY_PAY_CHANNEL_KEY && (
           <button
@@ -173,7 +179,7 @@ export default function PayButton({
                 : "bg-slate-800 text-slate-400"
             }`}
           >
-            간편결제
+            {t.pay.easyPay}
           </button>
         )}
       </div>
@@ -184,7 +190,7 @@ export default function PayButton({
           htmlFor="payerBirthYear"
           className="block text-xs font-semibold text-slate-300"
         >
-          결제자 본인 출생연도 (만 14세 이상 확인)
+          {t.pay.payerBirthYearLabel}
         </label>
         <select
           id="payerBirthYear"
@@ -192,17 +198,15 @@ export default function PayButton({
           onChange={(e) => setPayerBirthYear(e.target.value)}
           className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white"
         >
-          <option value="">출생연도를 선택해 주세요</option>
+          <option value="">{t.pay.payerBirthYearPlaceholder}</option>
           {Array.from({ length: 90 }, (_, i) => currentKstYear - i).map((yr) => (
             <option key={yr} value={yr}>
-              {yr}년생
+              {format(t.pay.birthYearOption, { year: yr })}
             </option>
           ))}
         </select>
         {payerBirthYear && !isAgeValid && (
-          <p className="text-[11px] text-rose-400">
-            만 14세 미만은 본 서비스를 결제할 수 없습니다.
-          </p>
+          <p className="text-[11px] text-rose-400">{t.pay.under14Notice}</p>
         )}
       </div>
 
@@ -215,10 +219,7 @@ export default function PayButton({
             onChange={(e) => setAgreeAge14(e.target.checked)}
             className="mt-0.5 h-4 w-4 accent-amber-500"
           />
-          <span>
-            <strong className="text-amber-300">[필수]</strong> 본인은 만 14세 이상이며,
-            만 19세 미만 미성년자 결제 시 법정대리인 동의를 받았음을 확인합니다.
-          </span>
+          <span>{t.pay.agreeAge14}</span>
         </label>
 
         <label className="flex items-start gap-2">
@@ -229,28 +230,25 @@ export default function PayButton({
             className="mt-0.5 h-4 w-4 accent-amber-500"
           />
           <span>
-            <strong className="text-amber-300">[필수]</strong> 전자상거래법상 디지털
-            콘텐츠 청약철회 제한 안내(리포트 생성·열람 개시 후 단순 변심 환불 제한) 및{" "}
+            {t.pay.agreeRefundPrefix}
             <Link href="/terms" className="underline text-amber-200">
-              이용약관
+              {t.pay.agreeTerms}
             </Link>
-            ·
+            {" · "}
             <Link href="/refund" className="underline text-amber-200">
-              환불 규정
+              {t.pay.agreeRefund}
             </Link>
-            ·
+            {" · "}
             <Link href="/privacy" className="underline text-amber-200 font-semibold">
-              개인정보처리방침
+              {t.pay.agreePrivacy}
             </Link>
-            을 확인하고 동의합니다.
+            {t.pay.agreeRefundSuffix}
           </span>
         </label>
       </div>
 
       {/* AI 생성 콘텐츠 고지 */}
-      <p className="text-center text-[11px] text-slate-400">
-        본 풀이는 AI가 생성한 참고용 운세 콘텐츠입니다. (열람 기간 90일 후 자동 파기)
-      </p>
+      <p className="text-center text-[11px] text-slate-400">{t.pay.aiNotice}</p>
 
       <button
         type="button"
@@ -258,7 +256,7 @@ export default function PayButton({
         disabled={!canSubmit}
         className="w-full rounded-2xl bg-amber-500 px-5 py-4 text-base font-bold text-slate-950 shadow-lg transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
       >
-        {isLoading ? "결제창을 여는 중이에요..." : buttonLabel}
+        {isLoading ? t.pay.submitting : buttonLabel}
       </button>
 
       {errorMsg && (

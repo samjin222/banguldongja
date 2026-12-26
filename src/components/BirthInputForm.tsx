@@ -3,8 +3,12 @@
 import { useState } from "react";
 import type { CalendarType, Gender, SajuInput } from "@/lib/saju/manseryeok";
 import { TWELVE_BRANCH_TIME_OPTIONS } from "@/lib/saju/policy";
+import { useI18n } from "@/lib/i18n/I18nProvider";
+import type { Messages } from "@/lib/i18n/messages";
 
 type TimeInputMode = "EXACT" | "BRANCH" | "UNKNOWN";
+type FormErrorKey = keyof Messages["form"]["errors"];
+type BranchCode = keyof Messages["form"]["branches"];
 
 export interface PersonFormState {
   gender: Gender | "";
@@ -31,13 +35,13 @@ export const EMPTY_PERSON_STATE: PersonFormState = {
 
 export function toSajuInput(state: PersonFormState): {
   input?: SajuInput;
-  error?: string;
+  errorKey?: FormErrorKey;
 } {
   if (state.gender !== "M" && state.gender !== "F") {
-    return { error: "성별을 선택해 주세요." };
+    return { errorKey: "gender" };
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(state.birthDate)) {
-    return { error: "생년월일을 입력해 주세요." };
+    return { errorKey: "birthDate" };
   }
 
   const [year, month, day] = state.birthDate.split("-").map(Number);
@@ -60,14 +64,14 @@ export function toSajuInput(state: PersonFormState): {
 
   if (state.timeMode === "BRANCH") {
     if (!state.branchCode) {
-      return { error: "태어난 12지시 시간대를 선택해 주세요." };
+      return { errorKey: "branchRequired" };
     }
     const found = TWELVE_BRANCH_TIME_OPTIONS.find((o) => o.code === state.branchCode);
     if (!found) {
-      return { error: "유효한 12지시 시간대를 선택해 주세요." };
+      return { errorKey: "branchInvalid" };
     }
     if (found.crossesMidnight && !state.confirmedMidnightDate) {
-      return { error: "자시 날짜 확인 체크를 완료해 주세요." };
+      return { errorKey: "midnightConfirm" };
     }
     return {
       input: {
@@ -85,7 +89,7 @@ export function toSajuInput(state: PersonFormState): {
   }
 
   if (!/^\d{2}:\d{2}$/.test(state.exactTime)) {
-    return { error: "태어난 시각(시:분)을 입력하거나 '태어난 시 모름'을 체크해 주세요." };
+    return { errorKey: "timeRequired" };
   }
   const [hour, minute] = state.exactTime.split(":").map(Number);
 
@@ -113,9 +117,13 @@ export function PersonBirthFields({
   value: PersonFormState;
   onChange: (next: PersonFormState) => void;
 }) {
+  const { t, format } = useI18n();
   const selectedBranch = TWELVE_BRANCH_TIME_OPTIONS.find(
     (o) => o.code === value.branchCode
   );
+  const selectedBranchText = selectedBranch
+    ? t.form.branches[selectedBranch.code as BranchCode]
+    : undefined;
   const patch = (partial: Partial<PersonFormState>) =>
     onChange({ ...value, ...partial });
 
@@ -136,7 +144,7 @@ export function PersonBirthFields({
                 : "bg-slate-800 text-slate-300"
             }`}
           >
-            {g === "F" ? "여성" : "남성"}
+            {g === "F" ? t.form.female : t.form.male}
           </button>
         ))}
       </div>
@@ -160,7 +168,7 @@ export function PersonBirthFields({
                   : "bg-slate-800/70 text-slate-400"
               }`}
             >
-              {cal === "SOLAR" ? "양력" : "음력"}
+              {cal === "SOLAR" ? t.form.solar : t.form.lunar}
             </button>
           ))}
         </div>
@@ -183,18 +191,16 @@ export function PersonBirthFields({
               onChange={(e) => patch({ isLeapMonth: e.target.checked })}
               className="h-4 w-4 accent-amber-500"
             />
-            윤달(閏月) 출생이에요
+            {t.form.leapMonth}
           </label>
         )}
       </div>
 
       {/* 태어난 시각 */}
       <div className="space-y-2.5">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-slate-300">
-            태어난 시각 (출생 당시 한국 시계 기준)
-          </span>
-          <label className="flex items-center gap-1.5 text-xs text-amber-300">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-slate-300">{t.form.timeLabel}</span>
+          <label className="flex shrink-0 items-center gap-1.5 text-xs text-amber-300">
             <input
               type="checkbox"
               checked={value.timeMode === "UNKNOWN"}
@@ -203,7 +209,7 @@ export function PersonBirthFields({
               }
               className="h-4 w-4 accent-amber-500"
             />
-            태어난 시 모름
+            {t.form.timeUnknown}
           </label>
         </div>
 
@@ -219,7 +225,7 @@ export function PersonBirthFields({
                     : "bg-slate-800 text-slate-400"
                 }`}
               >
-                정확한 시각 입력
+                {t.form.exactMode}
               </button>
               <button
                 type="button"
@@ -232,7 +238,7 @@ export function PersonBirthFields({
                     : "bg-slate-800 text-slate-400"
                 }`}
               >
-                12지시로 선택
+                {t.form.branchMode}
               </button>
             </div>
 
@@ -244,9 +250,7 @@ export function PersonBirthFields({
                   onChange={(e) => patch({ exactTime: e.target.value })}
                   className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-sm text-white"
                 />
-                <p className="text-[11px] text-slate-400">
-                  * 진태양시(-32분) 및 과거 표준시·서머타임은 엔진이 자동 보정합니다.
-                </p>
+                <p className="text-[11px] text-slate-400">{t.form.exactNote}</p>
               </div>
             ) : (
               <div className="space-y-2">
@@ -260,15 +264,21 @@ export function PersonBirthFields({
                   }
                   className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-sm text-white"
                 >
-                  <option value="">시간대를 선택해 주세요</option>
-                  {TWELVE_BRANCH_TIME_OPTIONS.map((opt) => (
-                    <option key={opt.code} value={opt.code}>
-                      {opt.label} ({opt.rangeText})
-                    </option>
-                  ))}
+                  <option value="">{t.form.branchPlaceholder}</option>
+                  {TWELVE_BRANCH_TIME_OPTIONS.map((opt) => {
+                    const text = t.form.branches[opt.code as BranchCode];
+                    return (
+                      <option key={opt.code} value={opt.code}>
+                        {format(t.form.branchOption, {
+                          label: text?.label ?? opt.label,
+                          range: text?.range ?? opt.rangeText,
+                        })}
+                      </option>
+                    );
+                  })}
                 </select>
 
-                {selectedBranch?.crossesMidnight && (
+                {selectedBranch?.crossesMidnight && selectedBranchText?.notice && (
                   <label className="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs leading-5 text-amber-200">
                     <input
                       type="checkbox"
@@ -279,7 +289,10 @@ export function PersonBirthFields({
                       className="mt-0.5 h-4 w-4 accent-amber-500"
                     />
                     <span>
-                      {selectedBranch.notice} 입력한 날짜({value.birthDate || "미입력"})가 맞는지 확인했습니다.
+                      {format(t.form.midnightConfirm, {
+                        notice: selectedBranchText.notice,
+                        date: value.birthDate || t.common.notEntered,
+                      })}
                     </span>
                   </label>
                 )}
@@ -302,6 +315,7 @@ export default function BirthInputForm({
   /** 버튼 문구를 바꾸고 싶을 때(예: 무료 맛보기). 생략하면 기본 문구 사용 */
   submitLabel?: string;
 }) {
+  const { t, format } = useI18n();
   const [me, setMe] = useState<PersonFormState>({ ...EMPTY_PERSON_STATE });
   const [partner, setPartner] = useState<PersonFormState>({ ...EMPTY_PERSON_STATE });
   const [formError, setFormError] = useState<string | null>(null);
@@ -312,14 +326,22 @@ export default function BirthInputForm({
 
     const meRes = toSajuInput(me);
     if (!meRes.input) {
-      setFormError(`본인 정보: ${meRes.error}`);
+      setFormError(
+        format(t.form.errorPrefixSelf, {
+          error: t.form.errors[meRes.errorKey ?? "gender"],
+        })
+      );
       return;
     }
 
     if (isCompatibility) {
       const partnerRes = toSajuInput(partner);
       if (!partnerRes.input) {
-        setFormError(`상대방 정보: ${partnerRes.error}`);
+        setFormError(
+          format(t.form.errorPrefixPartner, {
+            error: t.form.errors[partnerRes.errorKey ?? "gender"],
+          })
+        );
         return;
       }
       onSubmit({ me: meRes.input, partner: partnerRes.input });
@@ -331,10 +353,10 @@ export default function BirthInputForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <PersonBirthFields title="본인 생년월일 정보" value={me} onChange={setMe} />
+      <PersonBirthFields title={t.form.selfTitle} value={me} onChange={setMe} />
       {isCompatibility && (
         <PersonBirthFields
-          title="상대방 생년월일 정보 (궁합)"
+          title={t.form.partnerTitle}
           value={partner}
           onChange={setPartner}
         />
@@ -348,7 +370,10 @@ export default function BirthInputForm({
         type="submit"
         className="w-full rounded-2xl bg-amber-500 py-3.5 text-sm font-bold text-slate-950"
       >
-        {submitLabel ?? (isCompatibility ? "두 사람 궁합 만세력 확인하기" : "내 사주 만세력 확인하기")}
+        {submitLabel ??
+          (isCompatibility
+            ? t.form.submitCompatibilityDefault
+            : t.form.submitSingleDefault)}
       </button>
     </form>
   );

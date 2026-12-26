@@ -1,50 +1,60 @@
+"use client";
+
 import Link from "next/link";
 import { actualOrUndefined, BIZ_INFO } from "@/lib/config/bizInfo";
+import { useI18n } from "@/lib/i18n/I18nProvider";
 
 export default function SiteFooter() {
+  const { t, format } = useI18n();
   const mailOrderRegNo = actualOrUndefined(BIZ_INFO.mailOrderRegNo);
   const landlinePhone = actualOrUndefined(BIZ_INFO.landlinePhone);
   const supportEmail = actualOrUndefined(BIZ_INFO.supportEmail);
+
+  const mailOrderText = `${t.footer.mailOrderLabel}: ${mailOrderRegNo ?? t.footer.mailOrderPending}`;
 
   return (
     <footer className="mt-12 border-t border-slate-800/80 bg-[#060913] px-4 pb-12 pt-8">
       <div className="mx-auto w-full max-w-2xl space-y-3 text-[11px] leading-5 text-slate-400">
         <p className="font-semibold text-slate-300">
-          {BIZ_INFO.serviceName} <span className="font-normal text-slate-400">(운영: {BIZ_INFO.companyName})</span>
-          {" | "}대표: {BIZ_INFO.ceoName}
+          {BIZ_INFO.serviceName}{" "}
+          <span className="font-normal text-slate-400">
+            {format(t.footer.operator, { company: BIZ_INFO.companyName })}
+          </span>
+          {" | "}
+          {format(t.footer.ceo, { name: BIZ_INFO.ceoName })}
         </p>
         <p>
-          사업자등록번호: {BIZ_INFO.businessRegNo}
-          {" | "}통신판매업신고: {mailOrderRegNo ?? "신고 완료 후 게시"}
+          {format(t.footer.businessNo, { no: BIZ_INFO.businessRegNo })}
+          {" | "}
+          {mailOrderText}
           <br />
-          사업장 주소: {BIZ_INFO.address}
+          {format(t.footer.address, { address: BIZ_INFO.address })}
           <br />
-          고객센터: {landlinePhone ?? "준비 중"}
-          {" | "}이메일: {supportEmail ?? "준비 중"}
+          {format(t.footer.support, { phone: landlinePhone ?? t.footer.pending })}
+          {" | "}
+          {format(t.footer.email, { email: supportEmail ?? t.footer.pending })}
         </p>
 
         <nav className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-xs">
           <Link href="/terms" className="text-slate-300 underline-offset-2 hover:underline">
-            이용약관
+            {t.footer.terms}
           </Link>
           <Link
             href="/privacy"
             className="font-bold text-amber-200 underline-offset-2 hover:underline"
           >
-            개인정보처리방침
+            {t.footer.privacy}
           </Link>
           <Link href="/refund" className="text-slate-300 underline-offset-2 hover:underline">
-            환불 규정
+            {t.footer.refund}
           </Link>
           <Link href="/lookup" className="text-slate-300 underline-offset-2 hover:underline">
-            내 풀이 다시보기
+            {t.footer.lookup}
           </Link>
         </nav>
 
         <p className="rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2.5 text-slate-300">
-          {BIZ_INFO.aiNotice} 전통 명리학 기반의 오락 및 일상 참고용 콘텐츠이며, 의료·법률·투자
-          등 전문적 판단을 대체하지 않습니다. 만 14세 미만은 유료 결제가 제한되며, 만 19세 미만
-          미성년자 결제 시 법정대리인의 동의가 필요합니다.
+          {format(t.footer.disclaimer, { aiNotice: t.common.aiNotice })}
         </p>
         <p className="text-slate-500">
           © {new Date().getFullYear()} {BIZ_INFO.companyName}. All rights reserved.

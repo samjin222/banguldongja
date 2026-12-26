@@ -2,18 +2,49 @@
 import { Type, type Schema } from "@google/genai";
 import { z } from "zod";
 import type { ProductCode } from "@/lib/saju/validation";
+import type { Locale } from "@/lib/i18n/config";
 import { EXPECTED_SECTION_IDS } from "./prompts";
 
-const SectionZod = z.object({
-  id: z.string().min(1),
-  title: z.string().min(2),
-  highlight: z.string().min(6),
-  content: z
-    .string()
-    .min(300, "각 섹션 본문은 최소 300자 이상이어야 합니다.")
-    .max(650, "각 섹션 본문은 650자를 초과할 수 없습니다."),
-  actionTip: z.string().min(6),
-});
+/**
+ * 언어별 섹션 본문 글자 수 기준.
+ * - 영어는 한국어보다 같은 내용을 표현하는 데 약 3배 많은 문자(공백 포함)가 필요하므로 넉넉하게 잡는다.
+ * - Zod 검증 실패로 불필요한 자동 환불이 일어나지 않도록 하한·상한 모두 현실적으로 완화했다.
+ */
+const SECTION_LENGTH: Record<
+  Locale,
+  { min: number; max: number; description: string }
+> = {
+  ko: {
+    min: 300,
+    max: 650,
+    description: "공백 포함 380~560자 분량 (300자 이상 650자 이하)",
+  },
+  en: {
+    min: 500,
+    max: 4000,
+    description:
+      "About 180-320 English words (roughly 1,100-2,000 characters incl. spaces; hard limits 500-4,000 characters)",
+  },
+  ja: {
+    min: 250,
+    max: 1200,
+    description: "日本語360〜560字程度（250字以上1,200字以下）",
+  },
+};
+
+function makeSectionZod(locale: Locale) {
+  const { min, max } = SECTION_LENGTH[locale];
+  return z.object({
+    id: z.string().min(1),
+    title: z.string().min(2),
+    highlight: z.string().min(6),
+    content: z
+      .string()
+      .min(min, `각 섹션 본문은 최소 ${min}자 이상이어야 합니다.`)
+      .max(max, `각 섹션 본문은 ${max}자를 초과할 수 없습니다.`),
+    actionTip: z.string().min(6),
+  });
+}
 
 const LuckyGuideZod = z.object({
   color: z.string().min(1),
@@ -115,45 +146,55 @@ function withSectionOrderCheck<T extends z.ZodTypeAny>(
   });
 }
 
-function makeBaseZod(expectedCount: number) {
+function makeBaseZod(expectedCount: number, locale: Locale) {
   return z.object({
     summaryHeadline: z.string().min(4),
     keywords: z.array(z.string().min(1)).min(3).max(5),
-    sections: z.array(SectionZod).length(expectedCount),
+    sections: z.array(makeSectionZod(locale)).length(expectedCount),
     luckyGuide: LuckyGuideZod,
     closingMessage: z.string().min(10),
   });
 }
 
-export const ProductReportZodMap = {
-  SAJU_LIFETIME: withSectionOrderCheck(makeBaseZod(6), "SAJU_LIFETIME"),
-  COMPATIBILITY: withSectionOrderCheck(
-    makeBaseZod(5).extend({ compatibilityMeta: CompatibilityMetaZod }),
-    "COMPATIBILITY"
-  ),
-  NEW_YEAR_2027: withSectionOrderCheck(
-    makeBaseZod(5).extend({ newYearMeta: NewYearMetaZod }),
-    "NEW_YEAR_2027"
-  ),
-  WEALTH: withSectionOrderCheck(
-    makeBaseZod(5).extend({ wealthMeta: WealthMetaZod }),
-    "WEALTH"
-  ),
-  BUNDLE_NY_WEALTH: withSectionOrderCheck(
-    makeBaseZod(7).extend({
-      newYearMeta: NewYearMetaZod,
-      wealthMeta: WealthMetaZod,
-    }),
-    "BUNDLE_NY_WEALTH"
-  ),
-  BUNDLE_ALL: withSectionOrderCheck(
-    makeBaseZod(8).extend({
-      newYearMeta: NewYearMetaZod,
-      wealthMeta: WealthMetaZod,
-    }),
-    "BUNDLE_ALL"
-  ),
-} as const;
+/** 언어별 검증 스키마 묶음(섹션 글자 수 기준만 다르고 나머지 규칙은 동일) */
+export function buildProductReportZodMap(locale: Locale = "ko") {
+  return {
+    SAJU_LIFETIME: withSectionOrderCheck(makeBaseZod(6, locale), "SAJU_LIFETIME"),
+    COMPATIBILITY: withSectionOrderCheck(
+      makeBaseZod(5, locale).extend({ compatibilityMeta: CompatibilityMetaZod }),
+      "COMPATIBILITY"
+    ),
+    NEW_YEAR_2027: withSectionOrderCheck(
+      makeBaseZod(5, locale).extend({ newYearMeta: NewYearMetaZod }),
+      "NEW_YEAR_2027"
+    ),
+    WEALTH: withSectionOrderCheck(
+      makeBaseZod(5, locale).extend({ wealthMeta: WealthMetaZod }),
+      "WEALTH"
+    ),
+    BUNDLE_NY_WEALTH: withSectionOrderCheck(
+      makeBaseZod(7, locale).extend({
+        newYearMeta: NewYearMetaZod,
+        wealthMeta: WealthMetaZod,
+      }),
+      "BUNDLE_NY_WEALTH"
+    ),
+    BUNDLE_ALL: withSectionOrderCheck(
+      makeBaseZod(8, locale).extend({
+        newYearMeta: NewYearMetaZod,
+        wealthMeta: WealthMetaZod,
+      }),
+      "BUNDLE_ALL"
+    ),
+  };
+}
+
+/** 하위 호환용(한국어 기준) */
+export const ProductReportZodMap = buildProductReportZodMap("ko");
+
+export function getProductReportZod(productCode: ProductCode, locale: Locale = "ko") {
+  return buildProductReportZodMap(locale)[productCode];
+}
 
 export type GeneratedReport = z.infer<typeof ProductReportZodMap.SAJU_LIFETIME> & {
   compatibilityMeta?: z.infer<typeof CompatibilityMetaZod>;
@@ -162,7 +203,7 @@ export type GeneratedReport = z.infer<typeof ProductReportZodMap.SAJU_LIFETIME> 
 };
 
 // Gemini Structured Output Schema 빌더 (minItems/maxItems는 SDK int64 직렬화 규칙에 맞춰 문자열 표기)
-function buildBaseProperties(sectionCount: number): Record<string, Schema> {
+function buildBaseProperties(sectionCount: number, locale: Locale): Record<string, Schema> {
   return {
     summaryHeadline: { type: Type.STRING },
     keywords: {
@@ -183,7 +224,7 @@ function buildBaseProperties(sectionCount: number): Record<string, Schema> {
           highlight: { type: Type.STRING },
           content: {
             type: Type.STRING,
-            description: "공백 포함 380~560자 분량 (300자 이상 650자 이하)",
+            description: SECTION_LENGTH[locale].description,
           },
           actionTip: { type: Type.STRING },
         },
@@ -286,9 +327,12 @@ const BASE_REQUIRED = [
   "closingMessage",
 ];
 
-export function getGeminiResponseSchema(productCode: ProductCode): Schema {
+export function getGeminiResponseSchema(
+  productCode: ProductCode,
+  locale: Locale = "ko"
+): Schema {
   const sectionCount = EXPECTED_SECTION_IDS[productCode].length;
-  const baseProps = buildBaseProperties(sectionCount);
+  const baseProps = buildBaseProperties(sectionCount, locale);
 
   switch (productCode) {
     case "SAJU_LIFETIME":

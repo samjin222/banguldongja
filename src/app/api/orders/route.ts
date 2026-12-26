@@ -8,11 +8,13 @@ import {
 import { calculateManseryeok } from "@/lib/saju/manseryeok";
 import { withSajuPolicy } from "@/lib/saju/policy";
 import { BIZ_INFO } from "@/lib/config/bizInfo";
+import { getLocalizedProductTitle } from "@/lib/config/products";
 import { generatePaymentId } from "@/lib/orders/paymentId";
 import {
   CreateOrderRequestSchema,
   extractValidationMessages,
 } from "@/lib/saju/validation";
+import { normalizeLocale } from "@/lib/i18n/config";
 
 export async function POST(request: Request) {
   if (!isSupabaseConfigured()) {
@@ -45,17 +47,19 @@ export async function POST(request: Request) {
     }
 
     const req = parsed.data;
-    let normalizedSajuInput: unknown;
+    const locale = normalizeLocale(req.locale);
+    let normalizedSajuInput: Record<string, unknown>;
     if (req.productCode === "COMPATIBILITY") {
       const meInput = withSajuPolicy(req.sajuInput.me);
       const partnerInput = withSajuPolicy(req.sajuInput.partner);
       calculateManseryeok(meInput);
       calculateManseryeok(partnerInput);
-      normalizedSajuInput = { me: meInput, partner: partnerInput };
+      // locale은 별도 컬럼(003 마이그레이션, 선택)이 없어도 유지되도록 saju_input JSONB 안에도 함께 저장한다.
+      normalizedSajuInput = { me: meInput, partner: partnerInput, locale };
     } else {
       const meInput = withSajuPolicy(req.sajuInput);
       calculateManseryeok(meInput);
-      normalizedSajuInput = meInput;
+      normalizedSajuInput = { ...meInput, locale };
     }
 
     const { data: product, error: prodError } = await supabaseAdmin
@@ -75,6 +79,7 @@ export async function POST(request: Request) {
     const nowIso = new Date().toISOString();
     const paymentId = generatePaymentId();
 
+    // orders.locale 컬럼은 003_add_locale.sql 실행 전에는 없을 수 있으므로 insert에는 넣지 않는다.
     const { error: insertError } = await supabaseAdmin.from("orders").insert({
       payment_id: paymentId,
       product_id: product.id,
@@ -89,9 +94,22 @@ export async function POST(request: Request) {
 
     if (insertError) throw insertError;
 
+    // 003 마이그레이션으로 locale 컬럼이 생겨 있으면 함께 기록한다(없으면 조용히 건너뜀).
+    try {
+      const { error: localeError } = await supabaseAdmin
+        .from("orders")
+        .update({ locale })
+        .eq("payment_id", paymentId);
+      if (localeError && localeError.code !== "42703" && localeError.code !== "PGRST204") {
+        console.error("[POST /api/orders] locale column update skipped:", localeError.message);
+      }
+    } catch {
+      // 컬럼 미존재 등은 주문 생성에 영향을 주지 않는다.
+    }
+
     return NextResponse.json({
       paymentId,
-      orderName: product.title,
+      orderName: getLocalizedProductTitle(product.code, locale, product.title),
       totalAmount: product.sale_price,
       currency: "CURRENCY_KRW",
     });

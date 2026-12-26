@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import LegalLanguageNotice from "@/components/LegalLanguageNotice";
 import { BIZ_INFO, actualOrUndefined } from "@/lib/config/bizInfo";
 
 export const metadata: Metadata = {
@@ -18,6 +19,8 @@ export default function TermsPage() {
       <main className="mx-auto w-full max-w-2xl px-5 pb-10 pt-8">
         <h1 className="font-serif-ko text-2xl font-bold text-white">이용약관</h1>
         <p className="mt-1 text-xs text-slate-400">시행일: {BIZ_INFO.termsVersion}</p>
+
+        <LegalLanguageNotice doc="terms" />
 
         <div className="legal-prose mt-4">
           <h2>제1조 (목적)</h2>

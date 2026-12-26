@@ -14,6 +14,11 @@ export const PRODUCT_CODES = [
 export const ProductCodeSchema = z.enum(PRODUCT_CODES);
 export type ProductCode = z.infer<typeof ProductCodeSchema>;
 
+/** 화면·풀이 언어 (기본 한국어) */
+export const LocaleZodSchema = z.enum(["ko", "en", "ja"], {
+  error: "locale은 ko, en, ja 중 하나여야 해요.",
+});
+
 export const SingleProductCodeSchema = z.enum([
   "SAJU_LIFETIME",
   "NEW_YEAR_2027",
@@ -69,6 +74,7 @@ export const CompatibilityInputZodSchema = z.object({
 });
 
 const OrderBaseFields = {
+  locale: LocaleZodSchema.optional(),
   agreeRefund: z.literal(true, {
     error: "디지털 콘텐츠 청약철회(환불) 제한 안내에 동의해야 주문할 수 있어요.",
   }),

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import LegalLanguageNotice from "@/components/LegalLanguageNotice";
 import { BIZ_INFO, actualOrUndefined } from "@/lib/config/bizInfo";
 
 export const metadata: Metadata = {
@@ -22,6 +23,8 @@ export default function PrivacyPage() {
         <p className="mt-1 text-xs text-slate-400">
           시행일: {BIZ_INFO.privacyVersion} · {BIZ_INFO.serviceName}(운영: {BIZ_INFO.companyName})
         </p>
+
+        <LegalLanguageNotice doc="privacy" />
 
         <div className="legal-prose mt-4">
           <p>
