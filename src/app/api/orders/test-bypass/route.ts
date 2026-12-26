@@ -198,8 +198,18 @@ export async function POST(request: Request) {
       );
     }
     console.error("[POST /api/orders/test-bypass]", err);
+    const detail =
+      err instanceof Error
+        ? err.message
+        : typeof err === "object" && err !== null && "message" in err
+          ? String((err as { message?: unknown }).message)
+          : String(err);
+    const code =
+      typeof err === "object" && err !== null && "code" in err
+        ? String((err as { code?: unknown }).code)
+        : undefined;
     return NextResponse.json(
-      { error: "테스트 주문 생성 중 오류가 발생했습니다." },
+      { error: `테스트 주문 오류: ${detail}${code ? ` (${code})` : ""}` },
       { status: 500 }
     );
   }
