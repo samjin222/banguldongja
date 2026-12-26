@@ -13,12 +13,12 @@ import {
   extractValidationMessages,
   SajuInputZodSchema,
 } from "@/lib/saju/validation";
-import { getGenAI, isAiConfigured } from "@/lib/ai/gemini";
+import { getGenAI, getPreviewModel, isAiConfigured } from "@/lib/ai/gemini";
 import { checkRateLimit, getClientIp, getRedisClient } from "@/lib/http/rateLimit";
 import { normalizeLocale, type Locale } from "@/lib/i18n/config";
 import { ELEMENT_LABELS, translateTenGod } from "@/lib/i18n/saju-terms";
 
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 interface PreviewOutput {
   dayMasterTitle: string;
@@ -213,7 +213,7 @@ const PREVIEW_SCHEMA_DESCRIPTIONS: Record<
   },
 };
 
-/** Gemini 2.5 Flash 호출 → JSON.parse → zod 검증. 실패 시 1회 재시도 후 null. */
+/** Gemini 빠른 모델(getPreviewModel) 호출 → JSON.parse → zod 검증. 실패 시 1회 재시도 후 null. */
 async function tryGenerateAiPreview(
   saju: SajuResult,
   locale: Locale
@@ -227,7 +227,8 @@ async function tryGenerateAiPreview(
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       const response = await getGenAI().models.generateContent({
-        model: "gemini-3.5-flash-lite",
+        // 무료 맛보기는 빠른 응답이 우선 — 기본 gemini-3.5-flash-lite, GEMINI_PREVIEW_MODEL로 교체 가능
+        model: getPreviewModel(),
         contents: prompt,
         config: {
           maxOutputTokens: locale === "ko" ? 800 : 1200,

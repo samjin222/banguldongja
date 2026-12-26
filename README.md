@@ -9,6 +9,7 @@
 
 > 아래 “검증 결과”대로 이 폴더에서 `npm install` → `tsc --noEmit` → `npm test`(9/9 통과) → `npm run build`(환경 변수 0개) → `next start` 스모크 테스트까지 실제로 실행해 확인했습니다.
 > **2026-12-27 추가**: 한·영·일(ko/en/ja) 다국어(UI·무료 맛보기·유료 AI 풀이·약관 요약)와 방울동자 캐릭터 이미지·10초 로딩 영상 연결을 반영하고 다시 검증했습니다(아래 5장 끝 “다국어·미디어 반영 후 재검증”).
+> **2026-12-27 추가 ②(프리미엄 업그레이드)**: 유료 리포트를 2~3만 원대 상품답게 끌어올렸습니다 — `GEMINI_MODEL` 환경변수(기본 `gemini-3.6-flash`) · **파트별 병렬 생성**(올인원 3파트 / 세트 2파트 / 단품 2파트) · 섹션 목표 1,000~1,600자(스키마 ko 500~3,000 · en 800~8,000 · ja 450~3,200) · 파트당 90초 타임아웃 · 라우트 `maxDuration = 300` · 리포트 `📄 PDF로 저장 / 인쇄` 버튼과 인쇄용 CSS · 관리자 테스트 바이패스 주문은 자동 환불을 시도하지 않고 `FAILED`만 기록(아래 6장 E절, 3장 업데이트 방법).
 > 단, **실제 결제·AI·DB 호출(E2E)** 은 API 키가 없어 확인하지 못했습니다(아래 “남은 위험” 참고).
 
 ---
@@ -76,7 +77,8 @@ site/
         ├── saju/__tests__/manseryeok.test.ts  엔진 단위 테스트 9케이스
         ├── ai/prompts.ts            상품별(6종) 한국어/영어/일본어 시스템·유저 프롬프트와 목차 ID
         ├── ai/schemas.ts            리포트 Zod 검증(언어별 글자 수 기준) + Gemini responseSchema 빌더
-        ├── ai/generateReport.ts     AI 생성(주문 locale로 언어 결정·재시도) + 실패 시 자동 전액 환불/REFUND_PENDING
+        ├── ai/generateReport.ts     AI 생성(파트별 병렬·주문 locale로 언어 결정·재시도) + 실패 시 자동 전액 환불/REFUND_PENDING(테스트 바이패스 제외)
+        ├── ai/__tests__/reportParts.test.ts  파트 분할·스키마·프롬프트 단위 테스트 8케이스
         ├── ai/gemini.ts             Gemini 클라이언트 lazy 초기화(키 없으면 요청 시점 예외)
         ├── i18n/config.ts           ko·en·ja 언어 설정(localStorage 키·html lang·짧은 라벨)
         ├── i18n/locales/ko.ts       한국어 문구(기준 타입 Messages)
@@ -127,7 +129,13 @@ npm run build      # 프로덕션 빌드 (환경 변수 없이도 통과)
    - 숨김 파일 `.env.example`, `.gitignore`가 빠지지 않게 확인하세요(없어도 사이트는 뜨지만, `.gitignore`는 꼭 있는 편이 좋습니다).
 4. 아래 **Commit changes** → Commit.
 
-#### 이미 저장소가 있는 경우 — 2026-12-27 다국어·미디어 변경분 다시 올리기
+#### 이미 저장소가 있는 경우 — 2026-12-27 ② 프리미엄 업그레이드 변경분 다시 올리기
+GitHub 저장소 화면 → **Add file → Upload files**로 아래 파일만 드래그하면 같은 경로의 기존 파일이 새 내용으로 바뀝니다(파일명·폴더 구조 그대로).
+- **새로 추가하는 파일(1개)**: `src/lib/ai/__tests__/reportParts.test.ts`
+- **내용이 바뀌어 다시 올릴 파일(17개)**: `.env.example`, `README.md`, `src/lib/ai/gemini.ts`, `src/lib/ai/prompts.ts`, `src/lib/ai/schemas.ts`, `src/lib/ai/generateReport.ts`, `src/app/api/saju/preview/route.ts`, `src/app/api/orders/test-bypass/route.ts`, `src/app/api/payments/verify/route.ts`, `src/app/api/payments/webhook/route.ts`, `src/app/api/reports/[token]/route.ts`, `src/app/api/cron/recover/route.ts`, `src/app/report/[token]/ReportPageClient.tsx`, `src/app/globals.css`, `src/lib/i18n/locales/ko.ts`, `src/lib/i18n/locales/en.ts`, `src/lib/i18n/locales/ja.ts`
+- 업로드 후 Vercel이 자동으로 새 배포를 만듭니다(또는 Vercel → Deployments → 최신 항목 → Redeploy). 환경변수는 바꾸지 않아도 기본값(`GEMINI_MODEL=gemini-3.6-flash`, `GEMINI_PREVIEW_MODEL=gemini-3.5-flash-lite`)으로 동작합니다.
+
+#### (이전) 2026-12-27 다국어·미디어 변경분 다시 올리기
 GitHub 저장소 화면 → **Add file → Upload files**로 아래 파일만 드래그하면 같은 경로의 기존 파일이 새 내용으로 바뀝니다(파일명·폴더 구조를 그대로 유지).
 - **새로 추가하는 파일(12개)**: `public/images/bangul-hero.png`, `public/images/bangul-loading-poster.png`, `public/videos/bangul-loading.mp4`, `supabase/migrations/003_add_locale.sql`, `src/lib/i18n/config.ts`, `src/lib/i18n/messages.ts`, `src/lib/i18n/I18nProvider.tsx`, `src/lib/i18n/saju-terms.ts`, `src/lib/i18n/locales/ko.ts`, `src/lib/i18n/locales/en.ts`, `src/lib/i18n/locales/ja.ts`, `src/components/LegalLanguageNotice.tsx`
 - **내용이 바뀌어 다시 올릴 파일**: `.env.example`, `README.md`, `src/app/layout.tsx`, `src/app/lookup/page.tsx`, `src/app/payment/complete/page.tsx`, `src/app/report/[token]/ReportPageClient.tsx`, `src/app/terms/page.tsx`, `src/app/privacy/page.tsx`, `src/app/refund/page.tsx`, `src/app/api/saju/preview/route.ts`, `src/app/api/orders/route.ts`, `src/components/BirthInputForm.tsx`, `src/components/HomeClient.tsx`, `src/components/LookupForm.tsx`, `src/components/PayButton.tsx`, `src/components/ReviewsSection.tsx`, `src/components/SiteFooter.tsx`, `src/components/SiteHeader.tsx`, `src/components/VideoLoadingOverlay.tsx`, `src/lib/ai/generateReport.ts`, `src/lib/ai/prompts.ts`, `src/lib/ai/schemas.ts`, `src/lib/config/products.ts`, `src/lib/saju/validation.ts`
@@ -190,6 +198,8 @@ GitHub 저장소 화면 → **Add file → Upload files**로 아래 파일만 �
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | 선택 | 〃 | 현재 서버 코드는 service_role만 사용(브라우저 직접 DB 접근 없음) |
 | `SUPABASE_SERVICE_ROLE_KEY` | 필수(결제) | 〃 | 위와 동일(503). **절대 브라우저 노출 금지** |
 | `GEMINI_API_KEY` | 필수(AI) | Google AI Studio | 무료 맛보기는 규칙 기반 기본 요약으로 폴백, 유료 생성은 실패 처리 |
+| `GEMINI_MODEL` | 선택 | 유료 리포트 생성 모델 (기본 `gemini-3.6-flash`) | 기본값 사용. `gemini-3.8-flash`는 thinking 과다로 50초 타임아웃이 잦았고 `3.5-flash-lite`는 깊이가 얕아 그 사이의 Flash를 기본값으로 둠 |
+| `GEMINI_PREVIEW_MODEL` | 선택 | 무료 맛보기 모델 (기본 `gemini-3.5-flash-lite`) | 기본값 사용(빠른 응답 우선) |
 | `PORTONE_API_SECRET` | 필수(결제) | 포트원 콘솔 → API Secret | 결제 검증 라우트 503 |
 | `PORTONE_WEBHOOK_SECRET` | 필수(결제) | 포트원 콘솔 → 웹훅 관리 | 웹훅 라우트 503 |
 | `NEXT_PUBLIC_PORTONE_STORE_ID` | 필수(결제) | 포트원 콘솔 | 결제 버튼이 “결제 준비 중” 안내 |
@@ -221,6 +231,16 @@ GitHub 저장소 화면 → **Add file → Upload files**로 아래 파일만 �
 - **Zod**: `^4.6.7` 설치 확인. `validation.ts`는 Zod v4 문법(`{ error: ... }`, `code: "custom"`) 그대로 타입검사 통과.
 - **Tailwind v4**: 기존 컴포넌트가 쓰는 `bg-slate-900`·`text-amber-300` 등 유틸리티가 실제 CSS로 생성되는 것을 빌드 산출물에서 확인했습니다.
 - **`next-env.d.ts`**: Next가 빌드 때 `.next/types/routes.d.ts` 참조를 자동 추가합니다(빌드 후 원래대로 돌려 두었습니다).
+
+### 프리미엄 업그레이드 후 재검증 (2026-12-27, 환경 변수 0개)
+
+| 항목 | 결과 |
+|---|---|
+| `npx tsc --noEmit` | **오류 0** |
+| `npm test` (vitest) | **17/17 통과** — 기존 만세력 9케이스 + 신규 `reportParts.test.ts` 8케이스(파트 분할이 모든 목차를 순서대로 덮는지, 파트/전체 스키마 생성, 모든 파트 프롬프트에 현재 연도·나이·대운 고정 안내 포함, 500자 하한·3,000자 상한, 번들·궁합 메타 검증) |
+| `npm run build` | **성공** — 정적 18개 라우트, `/report/[token]` 131kB. 빌드 CSS에 `@media print`·`.print-hide`·`.print-sheet` 포함 확인 |
+| `next start` 스모크 | `/` 200(히어로 “방울 소리가 일러주는” 정상), `/report/<가짜토큰>` 200, `POST /api/saju/preview` 200(RULE 폴백), 키 미설정 시 `POST /api/orders/test-bypass` 404 |
+| 참고 | 실제 Gemini 파트별 병렬 호출·자동 환불·PDF 인쇄 화면은 API 키/DB가 없어 실호출로 확인하지 못했습니다. |
 
 ### 다국어·미디어 반영 후 재검증 (2026-12-27, 환경 변수 0개)
 
@@ -283,10 +303,25 @@ GitHub 저장소 화면 → **Add file → Upload files**로 아래 파일만 �
 
 ---
 
+### E. 2026-12-27 ② 프리미엄 퀄리티·병렬 생성·PDF 저장 업그레이드
+1. **모델·타임아웃**: `src/lib/ai/gemini.ts`에 `getReportModel()`(=`GEMINI_MODEL` 또는 `gemini-3.6-flash`), `getPreviewModel()`(=`GEMINI_PREVIEW_MODEL` 또는 `gemini-3.5-flash-lite`) 추가. `ATTEMPT_TIMEOUT_MS = 90_000`, 파트당 최대 2회 시도(재시도 시 이전 오류를 프롬프트에 붙여 재작성). `maxDuration`은 **300**: `payments/verify`, `payments/webhook`, `orders/test-bypass`, `reports/[token]`, `cron/recover`. 무료 맛보기는 60. (Vercel 요금제가 Hobby면 플랫폼이 60초로 제한하지만, Pro/Fluid면 300초까지 사용)
+2. **병렬 분할 생성 (`generateReport.ts` + `prompts.ts` `REPORT_PART_SPECS`)**:
+   - `BUNDLE_ALL` → ① 평생사주 4목차(+headline·keywords·luckyGuide·closingMessage) ② 2027 신년 2목차+`newYearMeta` ③ 재물 2목차+`wealthMeta` — 3개 동시 `Promise.allSettled`
+   - `BUNDLE_NY_WEALTH` → ① 신년 3목차+`newYearMeta` ② 재물 4목차+`wealthMeta` — 2개 동시
+   - 단품 4종 → 앞 절반·뒤 절반 2파트 동시(궁합은 B파트에 `compatibilityMeta`, 신년운은 B파트에 `newYearMeta`, 재물운은 B파트에 `wealthMeta`)
+   - 각 파트는 자기 목차·필드만 담은 전용 Gemini responseSchema(`getGeminiPartSchema`)와 Zod(`getReportPartZod`)로 검증 → 합친 결과를 기존 전체 스키마(`getProductReportZod`)로 최종 검증(`sections`는 `EXPECTED_SECTION_IDS` 순서로 정렬). 모든 파트 프롬프트에 `buildCurrentAgeAndDaewoonNote` 포함.
+3. **프리미엄 프롬프트·스키마**: 시스템 프롬프트(ko/en/ja)에 3~4단락·한국어 1,000~1,600자(영어 300~450단어, 일본어 900~1,400자)와 4요소(① 명리 근거 ② 현실 장면 ③ 강점 vs 함정 ④ 실행 전략)를 지시. `schemas.ts` `SECTION_LENGTH`: ko 500~3,000 / en 800~8,000 / ja 450~3,200. `monthlyFortunes[].summary`는 2~3문장 지시(스키마 하한 유지). 기존 sectionId·필드·메타 구조는 그대로.
+4. **관리자 테스트 바이패스 주문**: `orders.pg_tid === "ADMIN_TEST_BYPASS"`이면 실패 시 PortOne 자동 환불을 시도하지 않고 report만 `FAILED` + 정확한 오류 메시지 기록(운영 알림·`REFUND_PENDING` 전환 없음).
+5. **PDF 저장/인쇄**: `ReportPageClient.tsx` 상단·하단 `📄 PDF로 저장 / 인쇄` 버튼(`window.print()`, ko/en/ja 번역), 헤더에 `총 약 N자 · 읽는 시간 약 M분`, 각 PART 옆 `약 N자` 표시. `globals.css`의 `@media print`에서 `.print-hide`(버튼·복사 버튼) 숨김, `.print-sheet`를 흰 배경·진한 글씨·A4 여백으로 출력.
+6. **히어로 문구 교정**: `ko.ts` `titleAccent: "방울 소리가"`, `titleAfter: "일러주는"` → “방울 소리가 일러주는”.
+7. **테스트**: `src/lib/ai/__tests__/reportParts.test.ts` 8케이스 추가(총 17/17).
+
+---
+
 ## 7. 남은 위험 · 배포 후 확인할 것
 
 1. **실제 결제 E2E 미확인**: Supabase·포트원·Gemini 키가 없어 · 주문 생성 → 결제창 → `/payment/complete` → verify(RPC `confirm_order_atomic`) → `after()` AI 생성 → 결과 표시 → 웹훅 → 내 풀이 조회 · 자동 환불까지의 실제 흐름은 실행해 보지 못했습니다. **소액 테스트 결제 1건 → 취소/환불**로 반드시 확인하세요.
-2. **Gemini 응답이 Zod 조건을 못 채울 가능성**: 섹션 본문 300~650자, 12개월 태그 배분(BEST 2·CAUTION 2), 3개년 순서 등 조건이 엄격합니다. 실패하면 3회 재시도(회당 14초 타임아웃) 후 자동 전액 환불(주문 `CANCELLED`) 또는 `REFUND_PENDING`으로 갑니다. 실제 모델 응답으로 6종 상품을 한 번씩 생성해 보며 환불로 빠지는 빈도를 확인하는 것이 좋습니다.
+2. **Gemini 응답이 Zod 조건을 못 채울 가능성**: 프리미엄 업그레이드로 섹션 본문 목표가 1,000~1,600자(하한 500자·상한 3,000자), 영어 800~8,000자, 일본어 450~3,200자로 늘었습니다. 12개월 태그 배분(BEST 2·CAUTION 2), 3개년 순서 조건은 그대로입니다. 파트별 최대 2회 시도(회당 90초) 후 실패하면 자동 전액 환불(주문 `CANCELLED`) 또는 `REFUND_PENDING`으로 갑니다. 배포 후 6종 상품을 각각 한 번씩 생성해 (a) 파트 병렬 생성이 300초 안에 끝나는지, (b) 환불로 빠지는 빈도, (c) 리포트 하단 분량·읽는 시간 표시를 확인하세요. 모델을 바꿀 때는 Vercel 환경변수 `GEMINI_MODEL`만 수정하면 됩니다.
 3. **자동 환불 실패 시**: 포트원 `cancelPayment` 응답의 `cancellation.status`가 `SUCCEEDED`일 때만 `CANCELLED`로 바꾸고, 아니면 `REFUND_PENDING` + 운영 알림(`OPS_ALERT_WEBHOOK_URL`, 미설정 시 로그)로 남깁니다. 운영 알림 웹훅을 설정해 두세요.
 4. **1분 크론은 Vercel Pro 전제**: Hobby 플랜에서는 `* * * * *` 크론이 동작하지 않아 멈춘 생성 복구가 지연됩니다. (웹훅/after가 정상이면 복구는 거의 필요 없습니다.)
 5. **`Transaction.PartialCancelled` 금액**: 웹훅 시점에 포트원 단건 조회가 실패하면 부분취소 금액이 0으로 남습니다(상태는 `PARTIAL_CANCELLED`). 포트원 콘솔에서 확인 가능.

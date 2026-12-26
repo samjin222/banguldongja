@@ -7,7 +7,8 @@ import {
 } from "@/lib/supabase/admin";
 import { generateAndSaveReport } from "@/lib/ai/generateReport";
 
-export const maxDuration = 60;
+// POST 재시도 시 after() AI 생성(파트별 병렬, 파트당 최대 90초×2회)이 끝까지 돌 수 있도록 상향
+export const maxDuration = 300;
 export const dynamic = "force-dynamic";
 
 export async function GET(

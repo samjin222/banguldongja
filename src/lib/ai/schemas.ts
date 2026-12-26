@@ -3,32 +3,34 @@ import { Type, type Schema } from "@google/genai";
 import { z } from "zod";
 import type { ProductCode } from "@/lib/saju/validation";
 import type { Locale } from "@/lib/i18n/config";
-import { EXPECTED_SECTION_IDS } from "./prompts";
+import { EXPECTED_SECTION_IDS, type ReportPartSpec } from "./prompts";
 
 /**
- * 언어별 섹션 본문 글자 수 기준.
- * - 영어는 한국어보다 같은 내용을 표현하는 데 약 3배 많은 문자(공백 포함)가 필요하므로 넉넉하게 잡는다.
- * - Zod 검증 실패로 불필요한 자동 환불이 일어나지 않도록 하한·상한 모두 현실적으로 완화했다.
+ * 언어별 섹션 본문 글자 수 기준 (프리미엄 분량 — 2~3만 원대 상품).
+ * - 프롬프트에서는 한국어 1,000~1,600자(영어 300~450단어, 일본어 900~1,400자)를 목표로 지시한다.
+ * - Zod 검증 실패로 불필요한 자동 환불이 일어나지 않도록 하한·상한은 여유 있게(ko 500~3,000 등) 둔다.
  */
 const SECTION_LENGTH: Record<
   Locale,
   { min: number; max: number; description: string }
 > = {
   ko: {
-    min: 300,
-    max: 650,
-    description: "공백 포함 380~560자 분량 (300자 이상 650자 이하)",
+    min: 500,
+    max: 3000,
+    description:
+      "공백 포함 1,000~1,600자 분량 (최소 500자 이상, 최대 3,000자 이하 — 3~4단락 이상, 빈 줄로 단락 구분)",
   },
   en: {
-    min: 500,
-    max: 4000,
+    min: 800,
+    max: 8000,
     description:
-      "About 180-320 English words (roughly 1,100-2,000 characters incl. spaces; hard limits 500-4,000 characters)",
+      "About 300-450 English words (roughly 1,800-2,700 characters incl. spaces; hard limits 800-8,000 characters), 3-4+ paragraphs separated by blank lines",
   },
   ja: {
-    min: 250,
-    max: 1200,
-    description: "日本語360〜560字程度（250字以上1,200字以下）",
+    min: 450,
+    max: 3200,
+    description:
+      "日本語900〜1,400字程度（450字以上3,200字以下 — 3〜4段落以上、空行で段落区切り）",
   },
 };
 
@@ -203,6 +205,36 @@ export type GeneratedReport = z.infer<typeof ProductReportZodMap.SAJU_LIFETIME> 
 };
 
 // Gemini Structured Output Schema 빌더 (minItems/maxItems는 SDK int64 직렬화 규칙에 맞춰 문자열 표기)
+function buildSectionItemSchema(locale: Locale): Schema {
+  return {
+    type: Type.OBJECT,
+    properties: {
+      id: { type: Type.STRING },
+      title: { type: Type.STRING },
+      highlight: { type: Type.STRING },
+      content: {
+        type: Type.STRING,
+        description: SECTION_LENGTH[locale].description,
+      },
+      actionTip: { type: Type.STRING },
+    },
+    propertyOrdering: ["id", "title", "highlight", "content", "actionTip"],
+    required: ["id", "title", "highlight", "content", "actionTip"],
+  };
+}
+
+const LUCKY_GUIDE_SCHEMA: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    color: { type: Type.STRING },
+    direction: { type: Type.STRING },
+    number: { type: Type.STRING },
+    habit: { type: Type.STRING },
+  },
+  propertyOrdering: ["color", "direction", "number", "habit"],
+  required: ["color", "direction", "number", "habit"],
+};
+
 function buildBaseProperties(sectionCount: number, locale: Locale): Record<string, Schema> {
   return {
     summaryHeadline: { type: Type.STRING },
@@ -216,33 +248,9 @@ function buildBaseProperties(sectionCount: number, locale: Locale): Record<strin
       type: Type.ARRAY,
       minItems: String(sectionCount),
       maxItems: String(sectionCount),
-      items: {
-        type: Type.OBJECT,
-        properties: {
-          id: { type: Type.STRING },
-          title: { type: Type.STRING },
-          highlight: { type: Type.STRING },
-          content: {
-            type: Type.STRING,
-            description: SECTION_LENGTH[locale].description,
-          },
-          actionTip: { type: Type.STRING },
-        },
-        propertyOrdering: ["id", "title", "highlight", "content", "actionTip"],
-        required: ["id", "title", "highlight", "content", "actionTip"],
-      },
+      items: buildSectionItemSchema(locale),
     },
-    luckyGuide: {
-      type: Type.OBJECT,
-      properties: {
-        color: { type: Type.STRING },
-        direction: { type: Type.STRING },
-        number: { type: Type.STRING },
-        habit: { type: Type.STRING },
-      },
-      propertyOrdering: ["color", "direction", "number", "habit"],
-      required: ["color", "direction", "number", "habit"],
-    },
+    luckyGuide: LUCKY_GUIDE_SCHEMA,
     closingMessage: { type: Type.STRING },
   };
 }
@@ -326,6 +334,92 @@ const BASE_REQUIRED = [
   "luckyGuide",
   "closingMessage",
 ];
+
+/**
+ * 파트별 Zod 검증 스키마(병렬 생성용).
+ * 이 파트가 맡은 섹션 개수·id 순서와, 함께 출력해야 하는 필드의 존재·형식을 확인한다.
+ * 합친 최종 결과는 getProductReportZod로 한 번 더 전체 검증한다.
+ */
+function makePartZod(part: ReportPartSpec, locale: Locale): z.ZodTypeAny {
+  const shape: Record<string, z.ZodTypeAny> = {
+    sections: z.array(makeSectionZod(locale)).length(part.sectionIds.length),
+  };
+  if (part.includeHeadline) {
+    shape.summaryHeadline = z.string().min(4);
+    shape.keywords = z.array(z.string().min(1)).min(3).max(5);
+    shape.luckyGuide = LuckyGuideZod;
+    shape.closingMessage = z.string().min(10);
+  }
+  if (part.includeCompatibilityMeta) shape.compatibilityMeta = CompatibilityMetaZod;
+  if (part.includeNewYearMeta) shape.newYearMeta = NewYearMetaZod;
+  if (part.includeWealthMeta) shape.wealthMeta = WealthMetaZod;
+
+  return z.object(shape).superRefine((data, ctx) => {
+    const sections = (data as { sections?: Array<{ id: string }> }).sections ?? [];
+    const actual = sections.map((s) => s.id);
+    if (
+      actual.length !== part.sectionIds.length ||
+      part.sectionIds.some((id, idx) => actual[idx] !== id)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["sections"],
+        message: `파트 ${part.key} sections id/순서 불일치. 기대: [${part.sectionIds.join(", ")}], 실제: [${actual.join(", ")}]`,
+      });
+    }
+  });
+}
+
+export function getReportPartZod(part: ReportPartSpec, locale: Locale = "ko") {
+  return makePartZod(part, locale);
+}
+
+/** 파트별 Gemini Structured Output 스키마 — 이 파트가 맡은 섹션·필드만 포함한다. */
+export function getGeminiPartSchema(part: ReportPartSpec, locale: Locale = "ko"): Schema {
+  const sectionCount = part.sectionIds.length;
+  const properties: Record<string, Schema> = {
+    sections: {
+      type: Type.ARRAY,
+      minItems: String(sectionCount),
+      maxItems: String(sectionCount),
+      description: `이 파트에서 순서대로 작성할 목차 id: ${part.sectionIds.join(", ")}`,
+      items: buildSectionItemSchema(locale),
+    },
+  };
+  const ordering: string[] = ["sections"];
+
+  if (part.includeHeadline) {
+    properties.summaryHeadline = { type: Type.STRING };
+    properties.keywords = {
+      type: Type.ARRAY,
+      minItems: "3",
+      maxItems: "5",
+      items: { type: Type.STRING },
+    };
+    properties.luckyGuide = LUCKY_GUIDE_SCHEMA;
+    properties.closingMessage = { type: Type.STRING };
+    ordering.push("summaryHeadline", "keywords", "luckyGuide", "closingMessage");
+  }
+  if (part.includeCompatibilityMeta) {
+    properties.compatibilityMeta = COMPATIBILITY_META_SCHEMA;
+    ordering.push("compatibilityMeta");
+  }
+  if (part.includeNewYearMeta) {
+    properties.newYearMeta = NEW_YEAR_META_SCHEMA;
+    ordering.push("newYearMeta");
+  }
+  if (part.includeWealthMeta) {
+    properties.wealthMeta = WEALTH_META_SCHEMA;
+    ordering.push("wealthMeta");
+  }
+
+  return {
+    type: Type.OBJECT,
+    properties,
+    propertyOrdering: ordering,
+    required: ordering,
+  };
+}
 
 export function getGeminiResponseSchema(
   productCode: ProductCode,

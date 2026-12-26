@@ -80,6 +80,7 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+#variable_conflict use_column
 declare
   v_order public.orders%rowtype;
   v_token uuid;

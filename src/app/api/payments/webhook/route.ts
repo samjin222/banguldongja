@@ -9,7 +9,8 @@ import {
   supabaseAdmin,
 } from "@/lib/supabase/admin";
 
-export const maxDuration = 60;
+// Transaction.Paid 웹훅이 verifyAndConfirmPayment → after() AI 생성을 이어 돌릴 수 있도록 상향
+export const maxDuration = 300;
 
 export async function POST(request: Request) {
   const webhookSecret = process.env.PORTONE_WEBHOOK_SECRET;

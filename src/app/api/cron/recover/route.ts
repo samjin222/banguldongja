@@ -7,7 +7,8 @@ import {
 } from "@/lib/supabase/admin";
 import { generateAndSaveReport } from "@/lib/ai/generateReport";
 
-export const maxDuration = 60;
+// after() 백그라운드 AI 생성(파트별 병렬, 파트당 최대 90초×2회)이 끝까지 돌 수 있도록 상향
+export const maxDuration = 300;
 
 export async function GET(request: Request) {
   if (!isSupabaseConfigured()) {

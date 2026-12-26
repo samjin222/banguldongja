@@ -32,6 +32,21 @@ const TAG_STYLE: Record<string, string> = {
   NORMAL: "bg-slate-700/70 text-slate-300",
 };
 
+/** 숫자 천 단위 구분 (화면 언어 기준) */
+function formatCharCount(n: number, locale: string): string {
+  const tag = locale === "ko" ? "ko-KR" : locale === "ja" ? "ja-JP" : "en-US";
+  return Math.max(0, Math.round(n)).toLocaleString(tag);
+}
+
+/** 예상 읽기 시간(분) — 한국어·일본어는 분당 약 800자, 영어는 분당 200단어 기준 */
+function estimateReadingMinutes(text: string, locale: string): number {
+  if (locale === "en") {
+    const words = text.trim().split(/\s+/).filter(Boolean).length;
+    return Math.max(1, Math.ceil(words / 200));
+  }
+  return Math.max(1, Math.ceil(text.length / 800));
+}
+
 export default function ReportPageClient({ token }: { token: string }) {
   const searchParams = useSearchParams();
   const isFreshPurchase = searchParams.get("fresh") === "1";
@@ -247,12 +262,34 @@ export default function ReportPageClient({ token }: { token: string }) {
     ? getLocalizedProductTitle(product.code, locale, product.title)
     : "";
 
+  // 프리미엄 분량 체감용 — 전체 글자 수와 예상 읽기 시간
+  const totalChars = report.sections.reduce(
+    (sum, sec) => sum + sec.content.length + sec.actionTip.length,
+    0
+  );
+  const fullText = report.sections
+    .map((sec) => `${sec.content} ${sec.actionTip}`)
+    .join(" ");
+  const readingMinutes = estimateReadingMinutes(fullText, locale);
+  const handlePrint = () => window.print();
+
   return (
-    <main className="mx-auto min-h-dvh max-w-md bg-slate-950 px-5 pb-16 pt-6 text-slate-100">
+    <main className="print-sheet mx-auto min-h-dvh max-w-md bg-slate-950 px-5 pb-16 pt-6 text-slate-100">
       {/* AI 기본법(2026-01-22 시행) 고지 — 결과 화면 상단 필수 노출 */}
-      <p className="mb-4 rounded-xl border border-slate-700/80 bg-slate-900 px-3 py-2 text-center text-[11px] text-slate-300">
+      <p className="mb-3 rounded-xl border border-slate-700/80 bg-slate-900 px-3 py-2 text-center text-[11px] text-slate-300">
         {t.common.aiNotice} {t.report.aiNoticeSuffix}
       </p>
+
+      {/* 상단 PDF 저장 · 인쇄 버튼 (인쇄 시 숨김) */}
+      <div className="print-hide mb-4 flex justify-end">
+        <button
+          type="button"
+          onClick={handlePrint}
+          className="rounded-xl border border-amber-400/40 bg-amber-500/15 px-4 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25 active:scale-[0.98]"
+        >
+          {t.report.pdfSave}
+        </button>
+      </div>
 
       <header className="mb-6 rounded-3xl border border-amber-500/30 bg-slate-900 p-6">
         <span className="inline-block rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-300">
@@ -271,6 +308,12 @@ export default function ReportPageClient({ token }: { token: string }) {
             </span>
           ))}
         </div>
+        <p className="mt-4 inline-block rounded-lg bg-slate-800/80 px-2.5 py-1 text-[11px] font-medium text-slate-400">
+          {format(t.report.statsLine, {
+            chars: formatCharCount(totalChars, locale),
+            minutes: readingMinutes,
+          })}
+        </p>
       </header>
 
       {/* 궁합 종합 점수 */}
@@ -374,7 +417,16 @@ export default function ReportPageClient({ token }: { token: string }) {
             key={sec.id}
             className="rounded-2xl border border-slate-800 bg-slate-900/90 p-5"
           >
-            <p className="text-xs font-bold text-amber-400">PART 0{idx + 1}</p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-bold text-amber-400 print-accent">
+                PART 0{idx + 1}
+              </p>
+              <span className="text-[10px] font-medium text-slate-500 print-accent">
+                {format(t.report.sectionChars, {
+                  chars: formatCharCount(sec.content.length, locale),
+                })}
+              </span>
+            </div>
             <h2 className="mt-1 text-lg font-bold text-white">{sec.title}</h2>
             <p className="mt-2 rounded-xl bg-amber-500/10 px-3.5 py-2.5 text-sm font-medium text-amber-200">
               {sec.highlight}
@@ -412,6 +464,17 @@ export default function ReportPageClient({ token }: { token: string }) {
         </dl>
       </section>
 
+      {/* 하단 PDF 저장 · 인쇄 버튼 (인쇄 시 숨김) */}
+      <div className="print-hide mt-6">
+        <button
+          type="button"
+          onClick={handlePrint}
+          className="w-full rounded-xl border border-amber-400/40 bg-amber-500/15 py-3.5 text-sm font-bold text-amber-200 transition hover:bg-amber-500/25 active:scale-[0.98]"
+        >
+          {t.report.pdfSave}
+        </button>
+      </div>
+
       {/* 주문번호 · 다시보기 링크 · 마무리 인사 */}
       <footer className="mt-6 space-y-4 rounded-2xl bg-slate-900/70 p-5 text-center">
         <p className="text-sm leading-6 text-slate-300">{report.closingMessage}</p>
@@ -423,7 +486,7 @@ export default function ReportPageClient({ token }: { token: string }) {
             <button
               type="button"
               onClick={() => handleCopy("order")}
-              className="mt-2 rounded-lg bg-slate-800 px-3 py-1.5 text-[11px] font-semibold text-amber-200"
+              className="print-hide mt-2 rounded-lg bg-slate-800 px-3 py-1.5 text-[11px] font-semibold text-amber-200"
             >
               {copied === "order" ? t.report.copiedOrder : t.report.copyOrder}
             </button>
@@ -433,7 +496,7 @@ export default function ReportPageClient({ token }: { token: string }) {
         <button
           type="button"
           onClick={() => handleCopy("link")}
-          className="w-full rounded-xl bg-slate-800 py-3.5 text-sm font-bold text-amber-300"
+          className="print-hide w-full rounded-xl bg-slate-800 py-3.5 text-sm font-bold text-amber-300"
         >
           {copied === "link" ? t.report.copiedLink : t.report.copyLink}
         </button>

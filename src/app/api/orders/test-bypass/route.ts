@@ -20,7 +20,8 @@ import {
 import { normalizeLocale } from "@/lib/i18n/config";
 import { generateAndSaveReport } from "@/lib/ai/generateReport";
 
-export const maxDuration = 60;
+// 파트별 병렬 생성(파트당 최대 90초×2회)이 끝까지 돌 수 있도록 함수 최대 실행 시간을 늘린다.
+export const maxDuration = 300;
 
 function safeSecretEqual(input: string, secret: string): boolean {
   const a = Buffer.from(input, "utf8");
