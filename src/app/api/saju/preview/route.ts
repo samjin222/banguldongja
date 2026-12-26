@@ -227,7 +227,7 @@ async function tryGenerateAiPreview(
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       const response = await getGenAI().models.generateContent({
-        model: "gemini-2.5-flash",
+        model: "gemini-3.8-flash",
         contents: prompt,
         config: {
           maxOutputTokens: locale === "ko" ? 800 : 1200,
