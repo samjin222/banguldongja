@@ -8,8 +8,8 @@ import { normalizeLocale } from "@/lib/i18n/config";
 import { buildSystemPrompt, buildUserPrompt } from "./prompts";
 import { getGeminiResponseSchema, getProductReportZod } from "./schemas";
 
-const ATTEMPT_TIMEOUT_MS = 14_000;
-const MAX_ATTEMPTS_PER_RUN = 3;
+const ATTEMPT_TIMEOUT_MS = 50_000;
+const MAX_ATTEMPTS_PER_RUN = 1;
 const MAX_TOTAL_ATTEMPTS = 6;
 
 function sleep(ms: number) {
