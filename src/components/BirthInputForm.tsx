@@ -117,7 +117,21 @@ export function PersonBirthFields({
   value: PersonFormState;
   onChange: (next: PersonFormState) => void;
 }) {
-  const { t, format } = useI18n();
+  const { locale, t, format } = useI18n();
+  const hourPlaceholder =
+    locale === "en" ? "Select hour" : locale === "ja" ? "生まれた時を選択" : "태어난 시 선택";
+  const formatHourOption = (h: number) => {
+    const pad = String(h).padStart(2, "0");
+    if (locale === "en") {
+      const h12 = h % 12 === 0 ? 12 : h % 12;
+      const ampm = h < 12 ? "AM" : "PM";
+      return `${pad}:00 (${h12} ${ampm})`;
+    }
+    if (locale === "ja") {
+      return `${pad}時 (${h < 12 ? "午前" : "午後"} ${h % 12 === 0 ? 12 : h % 12}時)`;
+    }
+    return `${pad}시 (${h < 12 ? "오전" : "오후"} ${h % 12 === 0 ? 12 : h % 12}시)`;
+  };
   const selectedBranch = TWELVE_BRANCH_TIME_OPTIONS.find(
     (o) => o.code === value.branchCode
   );
@@ -244,12 +258,21 @@ export function PersonBirthFields({
 
             {value.timeMode === "EXACT" ? (
               <div className="space-y-1">
-                <input
-                  type="time"
+                <select
                   value={value.exactTime}
                   onChange={(e) => patch({ exactTime: e.target.value })}
                   className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-sm text-white"
-                />
+                >
+                  <option value="">{hourPlaceholder}</option>
+                  {Array.from({ length: 24 }, (_, h) => {
+                    const val = `${String(h).padStart(2, "0")}:00`;
+                    return (
+                      <option key={val} value={val}>
+                        {formatHourOption(h)}
+                      </option>
+                    );
+                  })}
+                </select>
                 <p className="text-[11px] text-slate-400">{t.form.exactNote}</p>
               </div>
             ) : (
