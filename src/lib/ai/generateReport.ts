@@ -219,7 +219,7 @@ export async function generateAndSaveReport(
 
         const response = await withTimeout(
           getGenAI().models.generateContent({
-            model: "gemini-3.8-flash",
+            model: "gemini-3.5-flash-lite",
             contents: userPrompt,
             config: {
               systemInstruction: buildSystemPrompt(orderLocale),
