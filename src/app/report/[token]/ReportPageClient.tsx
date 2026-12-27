@@ -4,9 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import VideoLoadingOverlay from "@/components/VideoLoadingOverlay";
+import SajuChartCard from "@/components/SajuChartCard";
 import { BIZ_INFO, actualOrUndefined } from "@/lib/config/bizInfo";
 import { getLocalizedProductTitle } from "@/lib/config/products";
 import type { SajuResult } from "@/lib/saju/manseryeok";
+import { extractReportSajuCharts, type SajuChartData } from "@/lib/saju/chart";
 import { getKoreaDstInfo } from "@/lib/saju/koreaDst";
 import type { GeneratedReport } from "@/lib/ai/schemas";
 import { useI18n } from "@/lib/i18n/I18nProvider";
@@ -27,6 +29,9 @@ interface ReportApiResponse {
   product?: { code: string; title: string };
   /** 엔진 계산 결과(단품: SajuResult, 궁합: { me, partner }) */
   saju?: SajuResult | { me: SajuResult; partner?: SajuResult } | null;
+  /** 구버전 리포트(saju_json 에 원국 데이터가 없을 때) 서버가 orders.saju_input 으로 다시 계산한
+   *  사주 원국 카드용 데이터 — 4기둥·오행 분포·세운·엔진 버전·서머타임 메타만(개인 식별 정보 없음) */
+  sajuPreview?: { me: SajuChartData; partner?: SajuChartData } | null;
   report?: GeneratedReport;
   completedAt?: string;
 }
@@ -72,6 +77,20 @@ function estimateReadingMinutes(text: string, locale: string): number {
     return Math.max(1, Math.ceil(words / 200));
   }
   return Math.max(1, Math.ceil(text.length / 800));
+}
+
+/**
+ * 본문(PART content)을 빈 줄 기준 문단으로 나눈다.
+ * 화면에서는 기존과 같은 문단 간격으로 보이고, 인쇄에서는 문단이 쪽 경계에서
+ * 잘리지 않고 통째로 다음 쪽으로 넘어가 여백 아래에서 새 줄로 시작하게 한다.
+ */
+function splitContentParagraphs(text: string): string[] {
+  const parts = text
+    .replace(/\r\n/g, "\n")
+    .split(/\n\s*\n+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return parts.length > 0 ? parts : [text];
 }
 
 export default function ReportPageClient({ token }: { token: string }) {
@@ -301,6 +320,13 @@ export default function ReportPageClient({ token }: { token: string }) {
   const meDstPeriod = resolveDstPeriod(meSaju);
   const partnerDstPeriod = resolveDstPeriod(partnerSaju);
 
+  // 사주 원국(만세력) 카드 데이터 — 최신 리포트는 saju(saju_json)에 그대로 들어 있고,
+  // 구버전 리포트만 서버가 다시 계산한 sajuPreview 로 대체한다. 원국이 없으면 카드만 조용히 생략.
+  const chartsFromSaju = extractReportSajuCharts(data.saju);
+  const chartsFromPreview = extractReportSajuCharts(data.sajuPreview);
+  const meChart = chartsFromSaju.me ?? chartsFromPreview.me;
+  const partnerChart = chartsFromSaju.partner ?? chartsFromPreview.partner;
+
   // 프리미엄 분량 체감용 — 전체 글자 수와 예상 읽기 시간
   const totalChars = report.sections.reduce(
     (sum, sec) => sum + sec.content.length + sec.actionTip.length,
@@ -388,14 +414,38 @@ export default function ReportPageClient({ token }: { token: string }) {
             minutes: readingMinutes,
           })}
         </p>
-        {/* 사주 계산 기준 한 줄 신뢰 표시 (모든 출생자 공통) */}
-        <p className="print-basis mt-2 flex items-start gap-1 text-[10px] leading-4 text-slate-500">
-          <span aria-hidden="true" className="print-basis-check text-amber-400/70">
-            ✓
-          </span>
-          <span>{t.report.basisLine}</span>
-        </p>
+        {/* 사주 계산 기준 한 줄 신뢰 표시 (모든 출생자 공통) — 원국 카드가 있으면 카드 하단에 같은 문구가 있어 중복을 피한다 */}
+        {!meChart && (
+          <p className="print-basis mt-2 flex items-start gap-1 text-[10px] leading-4 text-slate-500">
+            <span aria-hidden="true" className="print-basis-check text-amber-400/70">
+              ✓
+            </span>
+            <span>{t.report.basisLine}</span>
+          </p>
+        )}
       </header>
+
+      {/* 사주 원국 (만세력) 카드 — 리포트 헤더 바로 아래, 궁합 점수·12개월 흐름·PART 01 앞.
+          서머타임 배지는 상단 배지와 중복되지 않게 카드 안에는 넣지 않는다. */}
+      {meChart && (
+        <SajuChartCard
+          chart={meChart}
+          title={t.home.preview.resultTitle}
+          showDstBadge={false}
+          className="mb-5"
+        />
+      )}
+
+      {/* 궁합 상품이고 상대방 원국도 있으면 아래에 작게 */}
+      {partnerChart && (
+        <SajuChartCard
+          chart={partnerChart}
+          title={t.report.partnerChartTitle}
+          showDstBadge={false}
+          compact
+          className="mb-5"
+        />
+      )}
 
       {/* 궁합 종합 점수 */}
       {report.compatibilityMeta && (
@@ -431,7 +481,7 @@ export default function ReportPageClient({ token }: { token: string }) {
 
       {/* 2027 신년운 월별 흐름 */}
       {report.newYearMeta && (
-        <section className="mb-5 rounded-2xl border border-amber-500/25 bg-slate-900/90 p-5">
+        <section className="print-flow-card mb-5 rounded-2xl border border-amber-500/25 bg-slate-900/90 p-5">
           <div className="print-keep-next flex items-center justify-between">
             <p className="print-amber-title text-sm font-bold text-amber-200">
               {format(t.report.newYearTitle, { theme: report.newYearMeta.yearTheme })}
@@ -493,33 +543,51 @@ export default function ReportPageClient({ token }: { token: string }) {
       )}
 
       <section className="space-y-5">
-        {report.sections.map((sec, idx) => (
-          <article
-            key={sec.id}
-            className="rounded-2xl border border-slate-800 bg-slate-900/90 p-5"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-bold text-amber-400 print-accent">
-                PART 0{idx + 1}
-              </p>
-              <span className="print-chars text-[10px] font-medium text-slate-500">
-                {format(t.report.sectionChars, {
-                  chars: formatCharCount(sec.content.length, locale),
-                })}
-              </span>
-            </div>
-            <h2 className="print-headline mt-1 text-lg font-bold text-white">{sec.title}</h2>
-            <p className="print-highlight mt-2 rounded-xl bg-amber-500/10 px-3.5 py-2.5 text-sm font-medium text-amber-200">
-              {sec.highlight}
-            </p>
-            <p className="print-content mt-4 whitespace-pre-line text-sm leading-7 text-slate-200">
-              {sec.content}
-            </p>
-            <div className="print-tip mt-4 border-t border-slate-800 pt-3 text-xs text-emerald-300">
-              <span className="font-bold">{t.report.actionTipLabel}</span> {sec.actionTip}
-            </div>
-          </article>
-        ))}
+        {report.sections.map((sec, idx) => {
+          // 인쇄 시 문단 단위로 쪽을 넘기기 위해 빈 줄 기준으로 나눈다.
+          // 첫 문단은 PART 머리말과 한 덩어리(print-part-top)로 묶어 머리말만 쪽 끝에 남지 않게 한다.
+          const [firstParagraph, ...restParagraphs] = splitContentParagraphs(sec.content);
+          return (
+            <article
+              key={sec.id}
+              className="print-flow-card rounded-2xl border border-slate-800 bg-slate-900/90 p-5"
+            >
+              <div className="print-part-top">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-amber-400 print-accent">
+                    PART 0{idx + 1}
+                  </p>
+                  <span className="print-chars text-[10px] font-medium text-slate-500">
+                    {format(t.report.sectionChars, {
+                      chars: formatCharCount(sec.content.length, locale),
+                    })}
+                  </span>
+                </div>
+                <h2 className="print-headline mt-1 text-lg font-bold text-white">{sec.title}</h2>
+                <p className="print-highlight mt-2 rounded-xl bg-amber-500/10 px-3.5 py-2.5 text-sm font-medium text-amber-200">
+                  {sec.highlight}
+                </p>
+                {firstParagraph && (
+                  <p className="print-content print-para mt-4 whitespace-pre-line text-sm leading-7 text-slate-200">
+                    {firstParagraph}
+                  </p>
+                )}
+              </div>
+              {restParagraphs.length > 0 && (
+                <div className="print-content print-para-group mt-7 space-y-7 text-sm leading-7 text-slate-200">
+                  {restParagraphs.map((para, pIdx) => (
+                    <p key={pIdx} className="print-para whitespace-pre-line">
+                      {para}
+                    </p>
+                  ))}
+                </div>
+              )}
+              <div className="print-tip mt-4 border-t border-slate-800 pt-3 text-xs text-emerald-300">
+                <span className="font-bold">{t.report.actionTipLabel}</span> {sec.actionTip}
+              </div>
+            </article>
+          );
+        })}
       </section>
 
       {/* 개운 가이드 */}

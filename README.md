@@ -9,6 +9,8 @@
 
 > 아래 “검증 결과”대로 이 폴더에서 `npm install` → `tsc --noEmit` → `npm test`(9/9 통과) → `npm run build`(환경 변수 0개) → `next start` 스모크 테스트까지 실제로 실행해 확인했습니다.
 > **2026-12-27 추가**: 한·영·일(ko/en/ja) 다국어(UI·무료 맛보기·유료 AI 풀이·약관 요약)와 방울동자 캐릭터 이미지·10초 로딩 영상 연결을 반영하고 다시 검증했습니다(아래 5장 끝 “다국어·미디어 반영 후 재검증”).
+> **2026-12-27 추가 ⑥(v3.4 — 유료 리포트 「사주 원국(만세력)」 카드 추가)**: 무료 맛보기에만 있던 **사주 원국 카드**(년·월·일·시주 한자/한글/십성 + 오행 분포 5색 막대 + 2027 정미(丁未) 세운 + 적용 기준 + 엔진 버전)를 공용 컴포넌트 `src/components/SajuChartCard.tsx`로 추출해 `HomeClient.tsx`(무료 맛보기)와 `ReportPageClient.tsx`(유료 리포트)가 그대로 함께 씁니다. 리포트에서는 상단 헤더(제목·해시태그·글자수) 바로 아래·궁합 점수/12개월/PART 01 앞에 배치하고, 궁합 상품에서 상대방 원국이 있으면 「상대방 사주 원국」으로 아래에 작게(compact) 표시합니다(ko/en/ja). 리포트 상단 서머타임 배지와 중복되지 않게 카드 안 배지는 `showDstBadge={false}`로 숨기고, 헤더의 `적용 기준` 줄은 카드 하단에 같은 문구가 있어 카드가 있을 때만 헤더에서 감춥니다. 리포트 API `GET /api/reports/[token]`은 이미 `saju`(reports.saju_json — 4기둥·오행 분포·세운·엔진 버전 포함)를 내려주고 있어 최신 리포트는 그대로 그리고, 구버전 리포트처럼 `saju_json`에 원국이 없으면 `orders.saju_input`으로 만세력 엔진을 다시 돌려 `sajuPreview`(4기둥·오행·세운·엔진 버전·서머타임 메타만, 개인 식별 정보 제외)로 내려줍니다(`src/lib/saju/chart.ts`·`chartCompute.ts`). 원국이 없거나 데이터가 깨진 리포트는 카드만 조용히 생략하고 나머지는 그대로 표시합니다(오류 없음). 인쇄/PDF는 `globals.css`의 `.print-saju-*`로 흰 카드(`1px solid #cbd5e1`, `break-inside: avoid`) + 4기둥 `#f8fafc`/`#e2e8f0`/한자 `#92400e` + 오행 5색 막대(목 `#10b981`·화 `#ef4444`·토 `#f59e0b`·금 `#64748b`·수 `#3b82f6`, 트랙 `#e2e8f0`, `print-color-adjust: exact`) + 세운 박스(`#fffbeb`/`#78350f`/`#e6d3a3`)이며 v3.3의 `@page 16mm 14mm`·`.print-flow-card`·문단 `break-inside: avoid`, v3.2 파스텔 배지, `← 처음으로 돌아가기`(`print:hidden`), 화면 다크 네이비 테마는 그대로입니다. headless Chromium으로 실제 빌드본을 A4 PDF로 뽑아 1쪽(헤더 다음 카드·오행 막대)과 2쪽(위 20.3mm·좌우 14mm 이상, 잘림 없음)을 눈으로 확인했습니다.
+> **2026-12-27 추가 ⑤(v3.3 — 인쇄 여백 · 페이지 넘김 위쪽 잘림 수정)**: 실제 프린트에서 쪽 여백이 너무 좁아 다음 쪽 첫 줄이 종이 위쪽 끝에 붙어 깎이던 문제를 고쳤습니다. `globals.css`의 `@page`를 `A4 portrait` · 여백 `16mm 14mm`(위·아래 16mm, 좌·우 14mm)로 넓혀 프린터의 하드웨어 비인쇄 영역을 피하고, `html`/`body`/`.print-sheet` 인쇄 시 `margin/padding: 0`, `overflow: visible`로 정리했습니다. 페이지를 넘어갈 수 있는 긴 PART·신년운 섹션(`.print-flow-card`)은 인쇄에서 바깥 상자 테두리·좌우 padding을 없애고 **얇은 상단 구분선 + `box-decoration-break: clone`**만 남겨, 다음 쪽이 시작돼도 padding·테두리 조각 없이 `@page` 여백 아래에서 새 문단으로 시작합니다. 또 `ReportPageClient.tsx`에서 PART 본문을 빈 줄(`\n\n`) 기준 문단(`<p class="print-para">`)으로 나누고 PART 머리말(번호·제목·핵심 한 줄)과 첫 문단을 `.print-part-top`으로 묶었으며, 인쇄 CSS에 모든 `p`/`li` `break-inside: avoid`(orphans/widows 3), `h1~h3` `break-after: avoid`, `footer` `break-inside: avoid`를 적용했습니다. v3.2의 라이트 파스텔 배지·칩 색상과 `← 처음으로 돌아가기`(`print:hidden`) 버튼, 화면의 다크 네이비 테마는 그대로입니다(화면 스크린샷 before/after 픽셀 차이 0). headless Chromium으로 실제 빌드본을 A4 PDF로 뽑아 7쪽 모두에서 글자 시작 위치가 위 18.3mm 이상·아래 19.5mm 이상·좌우 14mm 이상임을 실측했습니다(수정 전에는 5·7쪽 첫 글자가 14.55mm로 `@page` 여백에 붙어 있었음).
 > **2026-12-27 추가 ④(v3.2 — 인쇄·PDF 가독성 · 처음으로 돌아가기)**: 컬러 프린트·PDF 저장 시 배지·칩이 어두운 배경에 어두운 글자로 겹쳐 보이던 문제를 고치기 위해 `globals.css`의 `@media print`를 **인쇄 전용 라이트 팔레트**(연한 파스텔 배경 + 진한 글자 + 1px 옅은 테두리, `print-color-adjust: exact`)로 정리하고, `ReportPageClient.tsx`의 모든 배지·칩·카드·강조 상자에 `print-*` 클래스를 부여했습니다(화면의 다크 네이비 테마는 그대로 유지). 해시태그 칩(`#f1f5f9`/`#1e293b`), 글자수·읽기시간 칩(`#fef9ec`/`#334155`), 월별 배지(`최고의 달` `#dcfce7`/`#166534`, `무난` `#f1f5f9`/`#334155`, `주의할 달` `#ffedd5`/`#9a3412`), 서머타임 배지·하이라이트(`#fffbeb`/`#78350f`), 실천 팁(`#f0fdf4`/`#166534`) 등이며, 페이지 잘림 방지(`break-inside: avoid`)도 함께 보강했습니다. 또한 리포트 상·하단에 **`← 처음으로 돌아가기`**(`Link href="/"`, ko/en/ja, `print:hidden`, PDF·인쇄 시 숨김)를 추가했습니다. headless Chromium 의 print media 로 151개 텍스트 노드의 실제 계산 대비를 전수 측정해 최저 4.76:1(모두 4.5:1 이상), 인쇄 시 버튼·링크 숨김을 확인했습니다.
 > **2026-12-27 추가 ③(v3.1 — 서머타임 자동 보정 · AI 503 폴백)**: 한국 과거 서머타임(1948~1951·1955~1960·1987~1988, KASI/IANA tzdb 검증) 자동 보정(−60분, 진태양시 −32분과 합산 −92분)과 무료 맛보기·유료 리포트 상단 배지·폼 안내(ko/en/ja)를 넣었습니다(`src/lib/saju/koreaDst.ts`, `src/lib/saju/__tests__/koreaDst.test.ts`). 또한 Gemini API의 일시적 `503 UNAVAILABLE`/`429 RESOURCE_EXHAUSTED`에는 2.5~4초 backoff 후 기본 모델 1회 재시도 → 계속 과부하면 `GEMINI_FALLBACK_MODEL`(기본 `gemini-3.5-flash-lite`, `thinkingConfig` 미전송)로 해당 파트만 자동 폴백합니다(`src/lib/ai/generateReport.ts`, `src/lib/ai/__tests__/generateReportResilience.test.ts`).
 > **2026-12-27 추가 ②(프리미엄 업그레이드)**: 유료 리포트를 2~3만 원대 상품답게 끌어올렸습니다 — `GEMINI_MODEL` 환경변수(기본 `gemini-3.6-flash`) · **파트별 병렬 생성**(올인원 3파트 / 세트 2파트 / 단품 2파트) · 섹션 목표 1,000~1,600자(스키마 ko 500~3,000 · en 800~8,000 · ja 450~3,200) · 파트당 90초 타임아웃 · 라우트 `maxDuration = 300` · 리포트 `📄 PDF로 저장 / 인쇄` 버튼과 인쇄용 CSS · 관리자 테스트 바이패스 주문은 자동 환불을 시도하지 않고 `FAILED`만 기록(아래 6장 E절, 3장 업데이트 방법).
@@ -63,6 +65,7 @@ site/
     │       └── cron/recover/route.ts         멈춘 GENERATING 복구(1분 크론, 1건씩 after 위임)
     ├── components/
     │   ├── HomeClient.tsx           랜딩 본문(히어로 캐릭터 이미지·무료 맛보기 결과·상품 카드·주문 패널·후기·안내·다국어)
+    │   ├── SajuChartCard.tsx        「나의 사주 원국 (만세력)」 공용 카드(무료 맛보기·유료 리포트·인쇄 라이트 팔레트·compact 상대방 원국)
     │   ├── BirthInputForm.tsx       생년월일·시각 입력(정확 시각/12지시/시 모름, 음력·윤달, 궁합 2인·다국어)
     │   ├── PayButton.tsx            결제 버튼(카드/간편결제, 만14세·환불제한 동의, 포트원 V2 호출, 주문에 locale 전송)
     │   ├── VideoLoadingOverlay.tsx  10초 로딩 화면(기본 /videos/bangul-loading.mp4·포스터, env 우선, 실패 시 방울 애니메이션 폴백)
@@ -76,7 +79,10 @@ site/
         ├── saju/manseryeok.d.ts     엔진 타입 선언
         ├── saju/policy.ts           진태양시 −32분·NEXT_DAY·2027 세운 정책, 12지시 변환표
         ├── saju/validation.ts       Zod v4 검증 스키마(상품·입력·동의·만14세·locale)
+        ├── saju/chart.ts            사주 원국 카드용 데이터 정규화(개인 식별 정보 제외·하위 호환 null)
+        ├── saju/chartCompute.ts     [서버] orders.saju_input → sajuPreview 폴백 계산
         ├── saju/__tests__/manseryeok.test.ts  엔진 단위 테스트 9케이스
+        ├── saju/__tests__/chart.test.ts  사주 원국 카드 데이터·폴백 단위 테스트 14케이스
         ├── ai/prompts.ts            상품별(6종) 한국어/영어/일본어 시스템·유저 프롬프트와 목차 ID
         ├── ai/schemas.ts            리포트 Zod 검증(언어별 글자 수 기준) + Gemini responseSchema 빌더
         ├── ai/generateReport.ts     AI 생성(파트별 병렬·주문 locale로 언어 결정·재시도) + 실패 시 자동 전액 환불/REFUND_PENDING(테스트 바이패스 제외)
@@ -256,6 +262,17 @@ GitHub 저장소 화면 → **Add file → Upload files**로 아래 파일만 �
 | 무료 맛보기 API (RULE 폴백) | `locale:"ko"` → 한국어 요약, `locale:"en"` → “Looking at all eight characters… your innate Day Master is 癸, born with the Water (水) element…” 영어 요약, `locale:"ja"` → 日本語 요약, locale 생략 → ko. 응답의 `locale` 필드도 확인 |
 | 공개 파일 | `public/images/bangul-hero.png`(864×1152 PNG), `public/images/bangul-loading-poster.png`, `public/videos/bangul-loading.mp4` 포함 |
 | 참고 | 실제 Gemini 호출(영어·일본어 유료 리포트 생성)과 Supabase·포트원 E2E는 API 키가 없어 확인하지 못했습니다(아래 7장). |
+
+### v3.4 사주 원국 카드 반영 후 재검증 (2026-12-27, 환경 변수 0개)
+
+| 항목 | 결과 |
+|---|---|
+| `npx tsc --noEmit` | **오류 0** |
+| `npm test` (vitest) | **64/64 통과** — 기존 50케이스 + 신규 `src/lib/saju/__tests__/chart.test.ts` 14케이스(원국 데이터 정규화·개인 식별 정보 제외·구버전 null 생략·궁합 partner 추출·orders.saju_input 폴백 계산) |
+| `npm run build` | **성공** — 정적 18개 라우트 그대로, `/` 156kB, `/report/[token]` 146kB |
+| headless Chromium (Playwright, 실제 빌드본 + `/api/reports/[token]` 목 응답) | 리포트 인쇄 계산값 실측: 카드 `rgb(255,255,255)`·`1px solid rgb(203,213,225)`·`break-inside: avoid`, 4기둥 `rgb(248,250,252)`·`rgb(226,232,240)`·한자 `rgb(146,64,14)`, 오행 막대 `rgb(16,185,129)`/`rgb(239,68,68)`/`rgb(245,158,11)`/`rgb(100,116,139)`/`rgb(59,130,246)`·트랙 `rgb(226,232,240)`, 세운 박스 `rgb(255,251,235)`/`rgb(120,53,15)`/`rgb(230,211,163)`. A4 PDF 8쪽 모두 글자 위 18.3mm·좌우 14mm 이상, 위·아래 16mm 여백 침범 0건 |
+| 시나리오 검증 | 단품 1장, 서머타임 출생(상단 배지 1개·카드 안 배지 0개로 중복 없음), 시각 모름(시주 「時」), 궁합(본인 + 「상대방 사주 원국」 compact 2장, ko/en/ja), 구버전 `saju`에 원국 없음(카드 0·헤더 기준 줄 유지·오류 0), `sajuPreview` 폴백(카드 표시), 무료 맛보기(공용 컴포넌트 전환 후 같은 DOM·치수 442px·오행 막대·기준 줄 동일) |
+| 참고 | Supabase·PortOne·Gemini 키가 없어 실제 DB의 `orders.saju_input` 폴백 경로와 실제 결제 E2E는 실호출로 확인하지 못했습니다(`chartCompute.ts` 로직은 단위 테스트로, `/api/reports` 응답 경로는 목 응답으로 확인). |
 
 ---
 

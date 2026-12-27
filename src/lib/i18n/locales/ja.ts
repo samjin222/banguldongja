@@ -345,6 +345,7 @@ export const ja: Messages = {
     dstBadgeBody: "当時の実施期間の出生のため、標準時基準の時刻に自動補正しました。",
     dstPartnerPrefix: "お相手 · ",
     basisLine: "適用基準：真太陽時 −32分・夜子時翌日・サマータイム自動検知",
+    partnerChartTitle: "お相手の四柱原局（万歳暦）",
   },
   legal: {
     terms: {

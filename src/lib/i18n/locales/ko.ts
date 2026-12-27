@@ -343,6 +343,7 @@ export const ko = {
     dstBadgeBody: "당시 시행 기간 출생으로 표준시 기준 시각을 자동 보정했습니다.",
     dstPartnerPrefix: "상대방 · ",
     basisLine: "적용 기준: 진태양시 −32분 · 야자시 익일 · 서머타임 자동 감지",
+    partnerChartTitle: "상대방 사주 원국",
   },
   legal: {
     terms: {

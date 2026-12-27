@@ -127,11 +127,15 @@ body {
      - 화면(다크 네이비 테마)은 그대로 두고 @media print 에서만 적용
      - 모든 배지·칩·카드는 "연한 파스텔 배경 + 진한 글자 + 옅은 1px 테두리"
      - print-color-adjust: exact 로 PDF·컬러 인쇄에서도 연한 배경색 유지
+   · v3.3: 인쇄 여백·페이지 넘김 시 위쪽 잘림 수정
+     - @page 여백을 16mm/14mm 로 넉넉히 (프린터 하드웨어 비인쇄 영역 회피)
+     - 긴 PART 카드는 인쇄에서 바깥 상자 테두리를 없애고 얇은 상단 구분선만 사용
+     - 문단(p)은 통째로 다음 쪽으로 넘겨 어떤 쪽이 시작돼도 여백 아래에서 새 줄로 시작
    ───────────────────────────────────────────── */
 @media print {
   @page {
-    size: A4;
-    margin: 14mm 12mm;
+    size: A4 portrait;
+    margin: 16mm 14mm 16mm 14mm;
   }
 
   html {
@@ -144,6 +148,9 @@ body {
     color: #111827 !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
   }
 
   .print-hide {
@@ -154,7 +161,9 @@ body {
     width: 100% !important;
     max-width: none !important;
     min-height: 0 !important;
+    margin: 0 !important;
     padding: 0 !important;
+    overflow: visible !important;
     background: #ffffff !important;
     color: #111827 !important;
     -webkit-print-color-adjust: exact !important;
@@ -390,10 +399,36 @@ body {
     page-break-after: avoid;
   }
 
+  /* 긴 PART·섹션 카드(인쇄에서 페이지를 넘어갈 수 있는 상자): 바깥 상자 테두리를 없애고
+     얇은 상단 구분선만 둔다. 상자가 쪽을 넘어가도 다음 쪽에 테두리·padding 조각이
+     다시 붙지 않으므로, 어떤 쪽이 시작돼도 @page 여백 아래에서 깔끔하게 새 문단으로 시작한다.
+     box-decoration-break: clone 은 이를 지원하는 브라우저에서의 추가 안전장치. */
+  .print-sheet .print-flow-card {
+    background: #ffffff !important;
+    border: 0 !important;
+    border-top: 1.5px solid #e6d3a3 !important;
+    border-radius: 0 !important;
+    padding: 12px 0 0 0 !important;
+    margin: 0 0 8px !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+    overflow: visible !important;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  /* PART 머리말(번호·제목·핵심 한 줄)과 첫 문단을 한 덩어리로 묶어 페이지 끝에 홀로 남지 않게 */
+  .print-sheet .print-part-top {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
   .print-sheet article {
     break-inside: auto;
     page-break-inside: auto;
-    margin-bottom: 20px !important;
+    margin-bottom: 8px !important;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
   }
 
   /* 카드·배지 묶음이 페이지 경계에서 잘리지 않게 */
@@ -406,6 +441,12 @@ body {
     page-break-after: avoid;
   }
 
+  /* 하단 인사·주문번호 박스는 한 쪽에 통째로 */
+  .print-sheet footer {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
   .print-sheet .rounded-2xl,
   .print-sheet .rounded-3xl,
   .print-sheet .rounded-xl,
@@ -413,14 +454,139 @@ body {
     border-radius: 6px !important;
   }
 
+  /* 문단·목록 항목은 문단 단위로 통째 유지 — 쪽이 넘어가면 다음 쪽 여백 아래에서 새 줄로 시작 */
   .print-sheet p,
   .print-sheet li {
+    break-inside: avoid;
+    page-break-inside: avoid;
     orphans: 3;
     widows: 3;
+  }
+
+  .print-sheet article p.whitespace-pre-line,
+  .print-sheet .print-para,
+  .print-sheet .print-content {
+    color: #1f2937 !important;
   }
 
   .print-sheet article p.whitespace-pre-line {
     font-size: 10.5pt !important;
     line-height: 1.85 !important;
+  }
+
+  /* ── v3.4: 사주 원국(만세력) 카드 — 인쇄 전용 라이트 팔레트 ──
+     화면(다크 네이비)은 그대로 두고 인쇄에서만 흰 카드 + 진한 글자 + 5색 오행 막대를 쓴다.
+     카드 전체는 한 쪽에 통째로(break-inside: avoid), 컬러 프린트에서도 막대·배경이 선명하게. */
+  .print-sheet .print-saju-card {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .print-sheet .print-saju-title {
+    color: #92400e !important;
+  }
+  .print-sheet .print-saju-version {
+    color: #64748b !important;
+  }
+
+  /* 4기둥 박스: 연한 슬레이트 배경 + 진한 한자 + 옅은 테두리 */
+  .print-sheet .print-saju-pillar {
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .print-sheet .print-saju-pillar-empty {
+    border-style: dashed !important;
+  }
+  .print-sheet .print-saju-pillar-label {
+    color: #475569 !important;
+  }
+  .print-sheet .print-saju-hanja {
+    color: #92400e !important;
+  }
+  .print-sheet .print-saju-korean {
+    color: #334155 !important;
+  }
+  .print-sheet .print-saju-tengod {
+    color: #475569 !important;
+  }
+  .print-sheet .print-saju-empty-hanja {
+    color: #64748b !important;
+  }
+  .print-sheet .print-saju-empty-note {
+    color: #64748b !important;
+  }
+
+  /* 오행 분포 5색 막대: 목 #10b981 · 화 #ef4444 · 토 #f59e0b · 금 #64748b · 수 #3b82f6 */
+  .print-sheet .print-saju-section-label {
+    color: #334155 !important;
+  }
+  .print-sheet .print-saju-track {
+    background: #e2e8f0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .print-sheet .print-saju-bar {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .print-sheet .print-saju-bar-wood {
+    background: #10b981 !important;
+  }
+  .print-sheet .print-saju-bar-fire {
+    background: #ef4444 !important;
+  }
+  .print-sheet .print-saju-bar-earth {
+    background: #f59e0b !important;
+  }
+  .print-sheet .print-saju-bar-metal {
+    background: #64748b !important;
+  }
+  .print-sheet .print-saju-bar-water {
+    background: #3b82f6 !important;
+  }
+  .print-sheet .print-saju-el-wood {
+    color: #047857 !important;
+  }
+  .print-sheet .print-saju-el-fire {
+    color: #b91c1c !important;
+  }
+  .print-sheet .print-saju-el-earth {
+    color: #b45309 !important;
+  }
+  .print-sheet .print-saju-el-metal {
+    color: #475569 !important;
+  }
+  .print-sheet .print-saju-el-water {
+    color: #1d4ed8 !important;
+  }
+  .print-sheet .print-saju-count {
+    color: #1e293b !important;
+  }
+
+  /* 2027 세운 박스: 연한 아이보리 + 진한 브라운 + 옅은 골드 테두리 */
+  .print-sheet .print-saju-fortune {
+    background: #fffbeb !important;
+    border: 1px solid #e6d3a3 !important;
+    color: #78350f !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .print-sheet .print-saju-fortune-title {
+    color: #78350f !important;
+  }
+  .print-sheet .print-saju-note {
+    color: #78350f !important;
+  }
+  .print-sheet .print-saju-basis-row {
+    border-top-color: #e6d3a3 !important;
+  }
+  .print-sheet .print-saju-basis-check {
+    color: #b45309 !important;
+  }
+  .print-sheet .print-saju-basis {
+    color: #475569 !important;
   }
 }

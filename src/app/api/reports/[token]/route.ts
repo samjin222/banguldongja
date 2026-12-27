@@ -6,6 +6,8 @@ import {
   supabaseAdmin,
 } from "@/lib/supabase/admin";
 import { generateAndSaveReport } from "@/lib/ai/generateReport";
+import { extractReportSajuCharts, type SajuChartData } from "@/lib/saju/chart";
+import { buildSajuPreviewFromInput } from "@/lib/saju/chartCompute";
 
 // POST 재시도 시 after() AI 생성(파트별 병렬, 파트당 최대 90초×2회)이 끝까지 돌 수 있도록 상향
 export const maxDuration = 300;
@@ -30,6 +32,7 @@ export async function GET(
         payment_id,
         status,
         purged_at,
+        saju_input,
         products!inner ( code, title ),
         reports (
           status,
@@ -115,12 +118,21 @@ export async function GET(
       );
     }
 
+    // 사주 원국 카드 데이터 — 최신 리포트는 reports.saju_json 에 4기둥·오행 분포가 모두 들어 있다.
+    // 구버전 리포트처럼 saju_json 에 원국 데이터가 없으면 orders.saju_input 으로 엔진을 다시 돌려
+    // sajuPreview(4기둥·오행 분포·세운·엔진 버전·서머타임 메타만, 개인 식별 정보 제외)로 내려준다.
+    let sajuPreview: { me: SajuChartData; partner?: SajuChartData } | null = null;
+    if (!extractReportSajuCharts(report.saju_json).me) {
+      sajuPreview = buildSajuPreviewFromInput(order.saju_input);
+    }
+
     return NextResponse.json({
       status: "COMPLETED",
       paymentId: order.payment_id,
       isPartialCancelled: order.status === "PARTIAL_CANCELLED",
       product: order.products,
       saju: report.saju_json,
+      ...(sajuPreview ? { sajuPreview } : {}),
       report: report.result_json,
       completedAt: report.completed_at,
     });

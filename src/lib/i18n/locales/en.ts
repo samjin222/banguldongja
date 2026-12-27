@@ -351,6 +351,7 @@ export const en: Messages = {
       "Born during a past daylight saving period, so the recorded time was automatically converted to standard time.",
     dstPartnerPrefix: "Partner · ",
     basisLine: "Basis: true solar time −32 min · next-day Zi hour · DST auto-detected",
+    partnerChartTitle: "Partner's Saju Chart (Manseryeok)",
   },
   legal: {
     terms: {

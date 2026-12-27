@@ -7,6 +7,7 @@ import BirthInputForm from "@/components/BirthInputForm";
 import PayButton from "@/components/PayButton";
 import ReviewsSection from "@/components/ReviewsSection";
 import VideoLoadingOverlay from "@/components/VideoLoadingOverlay";
+import SajuChartCard from "@/components/SajuChartCard";
 import { BIZ_INFO, actualOrUndefined } from "@/lib/config/bizInfo";
 import {
   BUNDLE_PRODUCTS,
@@ -17,12 +18,7 @@ import {
 } from "@/lib/config/products";
 import type { FiveElement, Pillar, SajuInput } from "@/lib/saju/manseryeok";
 import { useI18n } from "@/lib/i18n/I18nProvider";
-import {
-  ELEMENT_LABELS,
-  formatDstPeriodShort,
-  formatPrice,
-  translateTenGod,
-} from "@/lib/i18n/saju-terms";
+import { formatPrice } from "@/lib/i18n/saju-terms";
 import type { Locale } from "@/lib/i18n/config";
 import type { Messages } from "@/lib/i18n/messages";
 
@@ -54,14 +50,6 @@ interface PreviewResponse {
   previewSource?: "AI" | "RULE";
 }
 
-const ELEMENT_KEYS: { key: FiveElement; bar: string; text: string }[] = [
-  { key: "wood", bar: "bg-emerald-400", text: "text-emerald-300" },
-  { key: "fire", bar: "bg-rose-400", text: "text-rose-300" },
-  { key: "earth", bar: "bg-amber-400", text: "text-amber-300" },
-  { key: "metal", bar: "bg-slate-300", text: "text-slate-200" },
-  { key: "water", bar: "bg-sky-400", text: "text-sky-300" },
-];
-
 function pad2(n: number): string {
   return n < 10 ? `0${n}` : String(n);
 }
@@ -85,84 +73,6 @@ function scrollToId(id: string) {
   window.setTimeout(() => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, 30);
-}
-
-function PillarCard({
-  label,
-  pillar,
-  t,
-  locale,
-}: {
-  label: string;
-  pillar: Pillar | null;
-  t: Messages;
-  locale: Locale;
-}) {
-  if (!pillar) {
-    return (
-      <div className="rounded-xl border border-dashed border-slate-700 bg-slate-950/60 p-2 text-center">
-        <p className="text-[11px] text-slate-400">{label}</p>
-        <p className="mt-2 font-serif-ko text-lg font-bold text-slate-500">
-          {t.home.preview.hourUnknownHanja}
-        </p>
-        <p className="mt-1 text-[10px] leading-4 text-slate-500">
-          {t.home.preview.hourUnknownShort}
-        </p>
-      </div>
-    );
-  }
-  return (
-    <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-2 text-center">
-      <p className="text-[11px] text-slate-400">{label}</p>
-      <p className="mt-1 font-serif-ko text-2xl font-bold text-amber-200">
-        {pillar.stemHanja}
-        {pillar.branchHanja}
-      </p>
-      <p className="text-[11px] text-slate-300">
-        {pillar.stem}
-        {pillar.branch}
-      </p>
-      <p className="mt-1 text-[10px] leading-4 text-slate-400">
-        {translateTenGod(pillar.tenGod, locale, true)} /{" "}
-        {translateTenGod(pillar.branchTenGod, locale, true)}
-      </p>
-    </div>
-  );
-}
-
-function FiveElementsBars({
-  data,
-  t,
-  locale,
-}: {
-  data: Record<FiveElement, number>;
-  t: Messages;
-  locale: Locale;
-}) {
-  const total = ELEMENT_KEYS.reduce((sum, el) => sum + (data[el.key] ?? 0), 0);
-  const labels = ELEMENT_LABELS[locale];
-  return (
-    <div className="space-y-1.5">
-      {ELEMENT_KEYS.map((el) => {
-        const value = data[el.key] ?? 0;
-        const pct = total > 0 ? Math.round((value / total) * 100) : 0;
-        const width = value > 0 ? Math.max(6, pct) : 0;
-        return (
-          <div key={el.key} className="flex items-center gap-2 text-xs">
-            <span className={`w-20 shrink-0 font-medium sm:w-24 ${el.text}`}>
-              {labels[el.key]}
-            </span>
-            <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-800">
-              <div className={`h-full rounded-full ${el.bar}`} style={{ width: `${width}%` }} />
-            </div>
-            <span className="w-10 shrink-0 text-right text-slate-300">
-              {t.home.preview.elementCount.replace("{count}", String(value))}
-            </span>
-          </div>
-        );
-      })}
-    </div>
-  );
 }
 
 function ProductCard({
@@ -475,112 +385,10 @@ export default function HomeClient() {
 
         {previewResult && (
           <div id="preview-result" className="mt-4 scroll-mt-24 space-y-4">
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-5">
-              <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-sm font-bold text-amber-200">
-                  {t.home.preview.resultTitle}
-                </h3>
-                <span className="text-[10px] text-slate-500">
-                  {previewResult.engineVersion}
-                </span>
-              </div>
-
-              {/* 서머타임 해당 출생자: 눈에 띄는 강조 배지 */}
-              {previewResult.dstApplied && previewResult.dstPeriod && (
-                <div className="mb-4 rounded-2xl border border-amber-400/50 bg-gradient-to-r from-amber-500/20 via-amber-400/10 to-transparent px-4 py-3">
-                  <p className="text-sm font-bold leading-5 text-amber-200">
-                    {t.home.preview.dstBadgeTitle}
-                  </p>
-                  <p className="mt-1 text-[11px] leading-5 text-amber-100/85">
-                    {t.home.preview.dstBadgeBody}{" "}
-                    <span className="font-semibold text-amber-200/90">
-                      {formatDstPeriodShort(previewResult.dstPeriod, locale)}
-                    </span>
-                  </p>
-                </div>
-              )}
-              <div className="grid grid-cols-4 gap-2">
-                <PillarCard
-                  label={t.home.preview.pillarYear}
-                  pillar={previewResult.pillars.year}
-                  t={t}
-                  locale={locale}
-                />
-                <PillarCard
-                  label={t.home.preview.pillarMonth}
-                  pillar={previewResult.pillars.month}
-                  t={t}
-                  locale={locale}
-                />
-                <PillarCard
-                  label={t.home.preview.pillarDay}
-                  pillar={previewResult.pillars.day}
-                  t={t}
-                  locale={locale}
-                />
-                <PillarCard
-                  label={t.home.preview.pillarHour}
-                  pillar={previewResult.pillars.hour}
-                  t={t}
-                  locale={locale}
-                />
-              </div>
-
-              <div className="mt-5">
-                <p className="mb-2 text-xs font-semibold text-slate-300">
-                  {t.home.preview.elementDist}
-                </p>
-                <FiveElementsBars
-                  data={previewResult.fiveElements}
-                  t={t}
-                  locale={locale}
-                />
-              </div>
-
-              <div className="mt-5 rounded-xl bg-slate-950/70 px-3.5 py-3 text-xs leading-5 text-slate-300">
-                <p>
-                  <span className="font-semibold text-amber-200">
-                    {format(t.home.preview.yearFortune, {
-                      year: previewResult.targetYearFortune.year,
-                      ganji: previewResult.targetYearFortune.ganji,
-                      stem: translateTenGod(previewResult.targetYearFortune.stemTenGod, locale),
-                      branch: translateTenGod(
-                        previewResult.targetYearFortune.branchTenGod,
-                        locale
-                      ),
-                    })}
-                  </span>
-                </p>
-                {previewResult.pillars.hour === null && (
-                  <p className="mt-1 text-slate-400">{t.home.preview.timeUnknownNote}</p>
-                )}
-                {(previewResult.boundary.yearBoundaryUncertain ||
-                  previewResult.boundary.monthBoundaryUncertain) && (
-                  <p className="mt-1 text-amber-200/90">{t.home.preview.boundaryNote}</p>
-                )}
-                {!previewResult.dstApplied &&
-                  previewResult.dstInPeriod &&
-                  previewResult.pillars.hour === null && (
-                    <p className="mt-1 text-amber-200/85">
-                      {t.home.preview.dstDateOnlyNote}
-                    </p>
-                  )}
-                {locale === "ko" && previewResult.warnings.length > 0 && (
-                  <ul className="mt-1 space-y-0.5 text-[11px] text-slate-400">
-                    {previewResult.warnings.map((w) => (
-                      <li key={w}>* {w}</li>
-                    ))}
-                  </ul>
-                )}
-                {/* 계산 기준 한 줄 신뢰 표시 (모든 출생자 공통) */}
-                <p className="mt-2 flex items-start gap-1 border-t border-slate-800/80 pt-2 text-[10px] leading-4 text-slate-500">
-                  <span aria-hidden="true" className="text-amber-400/70">
-                    ✓
-                  </span>
-                  <span>{t.home.preview.basisLine}</span>
-                </p>
-              </div>
-            </div>
+            <SajuChartCard
+              chart={previewResult}
+              title={t.home.preview.resultTitle}
+            />
 
             <div className="rounded-2xl border border-amber-500/30 bg-slate-900 p-5">
               <p className="text-[11px] font-semibold text-amber-300">
