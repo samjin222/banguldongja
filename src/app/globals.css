@@ -687,3 +687,336 @@ body {
     stroke: #e2e8f0 !important;
   }
 }
+
+/* ————————————————————————————————————————————————————————————————
+   v3.11 로딩 화면 — 칠성방울 7개 · 방울동자 말풍선 · 4단계 도장 · 탭 파동
+   ———————————————————————————————————————————————————————————————— */
+
+/* 금빛 먼지 파티클 (가볍게 떠오르며 반짝임) */
+.bl-dust {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(255, 238, 180, 0.95) 0%,
+    rgba(232, 193, 104, 0.55) 45%,
+    transparent 72%
+  );
+  opacity: 0;
+  animation: blDustFloat var(--bl-duration, 10s) ease-in-out var(--bl-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+@keyframes blDustFloat {
+  0% {
+    transform: translate3d(0, 14px, 0) scale(0.65);
+    opacity: 0;
+  }
+  18% {
+    opacity: var(--bl-opacity, 0.5);
+  }
+  50% {
+    transform: translate3d(var(--bl-drift, 20px), -24px, 0) scale(1);
+  }
+  82% {
+    opacity: var(--bl-opacity, 0.5);
+  }
+  100% {
+    transform: translate3d(calc(var(--bl-drift, 20px) * -0.7), -58px, 0) scale(0.6);
+    opacity: 0;
+  }
+}
+
+/* 탭하면 퍼지는 황금빛 동심원 파동 + 흩어지는 별/방울 입자 */
+.bl-ripple {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.bl-ripple-ring {
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  border: 2.5px solid rgba(255, 240, 190, 0.95);
+  box-shadow: 0 0 22px rgba(232, 193, 104, 0.75), inset 0 0 10px rgba(255, 236, 170, 0.35);
+  animation: blRipple 0.8s cubic-bezier(0.16, 0.7, 0.3, 1) forwards;
+}
+.bl-ripple-ring-2 {
+  border-color: rgba(232, 193, 104, 0.65);
+  animation-delay: 0.1s;
+}
+@keyframes blRipple {
+  0% {
+    transform: scale(0.3);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(5.2);
+    opacity: 0;
+  }
+}
+.bl-spark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+.bl-spark-dot {
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fff6cf 0%, #e8c168 55%, transparent 78%);
+  box-shadow: 0 0 8px rgba(246, 223, 159, 0.9);
+  animation: blSpark 0.65s ease-out forwards;
+}
+@keyframes blSpark {
+  0% {
+    transform: translateY(0) scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-12px) scale(0.25);
+    opacity: 0;
+  }
+}
+
+/* 칠성방울 (SVG) */
+.bl-constellation-lit {
+  filter: drop-shadow(0 0 4px rgba(246, 223, 159, 0.8));
+  transition: opacity 0.45s ease;
+}
+.bl-bell {
+  cursor: pointer;
+  transform-box: fill-box;
+  transform-origin: 50% 8%;
+}
+.bl-bell-body {
+  transition: fill 0.35s ease, stroke 0.35s ease;
+}
+.bl-bell-halo {
+  transition: fill 0.35s ease, opacity 0.35s ease;
+}
+.bl-bell-loop,
+.bl-bell-clapper,
+.bl-bell-num-bg {
+  transition: fill 0.35s ease, stroke 0.35s ease;
+}
+.bl-bell-num {
+  transition: fill 0.35s ease;
+}
+
+/* 꺼진 방울 */
+.bl-bell.is-dim .bl-bell-body {
+  fill: #17223d;
+  stroke: rgba(232, 193, 104, 0.36);
+}
+.bl-bell.is-dim .bl-bell-halo {
+  opacity: 0.3;
+}
+.bl-bell.is-dim .bl-bell-loop {
+  stroke: rgba(232, 193, 104, 0.42);
+}
+.bl-bell.is-dim .bl-bell-clapper {
+  fill: rgba(232, 193, 104, 0.45);
+}
+.bl-bell.is-dim .bl-bell-num-bg {
+  fill: rgba(15, 23, 42, 0.88);
+  stroke: rgba(148, 163, 184, 0.45);
+}
+.bl-bell.is-dim .bl-bell-num {
+  fill: #94a3b8;
+}
+.bl-bell.is-dim .bl-bell-sparkle {
+  opacity: 0;
+}
+
+/* 켜진 방울 (황금 놋쇠) */
+.bl-bell.is-lit .bl-bell-body,
+.bl-bell.is-flashing .bl-bell-body {
+  fill: url(#bl-gold-grad);
+  stroke: #fff3c4;
+  filter: drop-shadow(0 0 5px rgba(246, 223, 159, 0.85));
+}
+.bl-bell.is-lit .bl-bell-halo,
+.bl-bell.is-flashing .bl-bell-halo {
+  opacity: 1;
+}
+.bl-bell.is-lit .bl-bell-loop,
+.bl-bell.is-flashing .bl-bell-loop {
+  stroke: #ffecb0;
+}
+.bl-bell.is-lit .bl-bell-clapper,
+.bl-bell.is-flashing .bl-bell-clapper {
+  fill: #fff8dc;
+  filter: drop-shadow(0 0 3px rgba(255, 240, 190, 0.9));
+}
+.bl-bell.is-lit .bl-bell-num-bg,
+.bl-bell.is-flashing .bl-bell-num-bg {
+  fill: #e8c168;
+  stroke: #fff3c4;
+}
+.bl-bell.is-lit .bl-bell-num,
+.bl-bell.is-flashing .bl-bell-num {
+  fill: #1c1405;
+  font-weight: 800;
+}
+.bl-bell.is-lit .bl-bell-sparkle,
+.bl-bell.is-flashing .bl-bell-sparkle {
+  opacity: 1;
+  fill: #fff3c4;
+  filter: drop-shadow(0 0 3px rgba(255, 240, 190, 0.9));
+  animation: blTwinkle 1.9s ease-in-out calc(var(--bl-i, 0) * 0.18s) infinite;
+}
+@keyframes blTwinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* 켜진 방울의 잔잔한 흔들림 */
+.bl-bell-sway {
+  animation: blBellSway 2.2s ease-in-out calc(var(--bl-i, 0) * 0.22s) infinite;
+}
+@keyframes blBellSway {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(5deg);
+  }
+  45% {
+    transform: rotate(-4deg);
+  }
+  65% {
+    transform: rotate(2.5deg);
+  }
+  82% {
+    transform: rotate(-1.5deg);
+  }
+}
+
+/* 탭했을 때 방울 번쩍임 + 흔들림 */
+.bl-bell-shake {
+  animation: blBellShake 0.62s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  filter: drop-shadow(0 0 10px rgba(255, 230, 150, 0.95));
+}
+@keyframes blBellShake {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  12% {
+    transform: rotate(15deg) scale(1.18);
+  }
+  28% {
+    transform: rotate(-12deg) scale(1.18);
+  }
+  44% {
+    transform: rotate(9deg) scale(1.12);
+  }
+  60% {
+    transform: rotate(-6deg) scale(1.08);
+  }
+  78% {
+    transform: rotate(3deg) scale(1.04);
+  }
+}
+
+/* 완료 순간: 칠성방울 7개가 한꺼번에 황금빛으로 공명 */
+.bl-bell-finale {
+  animation: blBellFinale 0.34s ease-out calc(var(--bl-i, 0) * 0.03s) both;
+}
+@keyframes blBellFinale {
+  0% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 4px rgba(246, 223, 159, 0.7));
+  }
+  60% {
+    transform: scale(1.16);
+    filter: drop-shadow(0 0 14px rgba(255, 240, 180, 1));
+  }
+  100% {
+    transform: scale(1.05);
+    filter: drop-shadow(0 0 10px rgba(255, 236, 170, 0.95));
+  }
+}
+.bl-finale-flash {
+  animation: blFinaleFlash 0.4s ease-out both;
+}
+@keyframes blFinaleFlash {
+  0% {
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 말풍선 대사 페이드 전환 */
+.bl-bubble-in {
+  animation: blBubbleIn 0.42s ease both;
+}
+@keyframes blBubbleIn {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 4단계 의식 도장: 활성 단계 펄스 */
+.bl-ritual-active {
+  animation: blRitualPulse 1.7s ease-in-out infinite;
+}
+@keyframes blRitualPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(232, 193, 104, 0.32);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(232, 193, 104, 0.1), 0 0 14px rgba(232, 193, 104, 0.22);
+  }
+}
+
+/* 모션 최소화 설정 존중: 움직임을 끄고 정적인 상태만 남긴다 */
+@media (prefers-reduced-motion: reduce) {
+  .bl-dust,
+  .bl-bell-sway,
+  .bl-bell-shake,
+  .bl-bell-finale,
+  .bl-bell-sparkle,
+  .bl-ripple-ring,
+  .bl-spark-dot,
+  .bl-finale-flash,
+  .bl-bubble-in,
+  .bl-ritual-active {
+    animation: none !important;
+  }
+  .bl-dust {
+    opacity: 0.28;
+  }
+  .bl-ripple-ring {
+    transform: scale(2.2);
+    opacity: 0.5;
+  }
+  .bl-spark-dot {
+    opacity: 0.7;
+  }
+}
