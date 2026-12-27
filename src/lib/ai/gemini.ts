@@ -28,21 +28,40 @@ export const DEFAULT_PREVIEW_MODEL = "gemini-3.5-flash-lite";
  */
 export const DEFAULT_FALLBACK_REPORT_MODEL = "gemini-3.5-flash-lite";
 
+/**
+ * 환경변수에 들어온 모델명을 SDK가 받아들이는 형식으로 정리한다.
+ * - 앞뒤 따옴표·공백 제거, 소문자 정규화(휴대폰 자동 대문자로 "Gemini-3.8-Flash"가 들어와도 동작)
+ * - `models/` 접두사가 붙어 있으면 떼어 낸다(@google/genai가 다시 붙이면 400 unexpected model name format)
+ * - 형식이 어긋나면(공백 포함, gemini 접두사 없음, 설명 문구 등) 안전하게 기본값으로 되돌린다.
+ */
+export function normalizeModelName(raw: string | undefined, fallback: string): string {
+  const cleaned = (raw ?? "").trim().replace(/^["'`]+|["'`]+$/g, "").trim();
+  if (!cleaned) return fallback;
+  const name = cleaned.replace(/^(?:models\/)+/i, "").toLowerCase();
+  if (!/^gemini[a-z0-9.-]*$/.test(name)) {
+    console.warn(
+      `[gemini] 모델명 환경변수 값이 형식에 맞지 않아 기본값으로 대체합니다: "${cleaned}" → "${fallback}"`
+    );
+    return fallback;
+  }
+  return name;
+}
+
 /** 유료 리포트(파트별 병렬 생성 포함) 공통 모델명 */
 export function getReportModel(): string {
-  return process.env.GEMINI_MODEL?.trim() || DEFAULT_REPORT_MODEL;
+  return normalizeModelName(process.env.GEMINI_MODEL, DEFAULT_REPORT_MODEL);
 }
 
 /** 예비(폴백) 리포트 모델명. 비활성화("off"/"none")면 빈 문자열 */
 export function getFallbackReportModel(): string {
   const raw = process.env.GEMINI_FALLBACK_MODEL?.trim();
   if (raw && (raw.toLowerCase() === "off" || raw.toLowerCase() === "none")) return "";
-  return raw || DEFAULT_FALLBACK_REPORT_MODEL;
+  return normalizeModelName(raw, DEFAULT_FALLBACK_REPORT_MODEL);
 }
 
 /** 무료 맛보기 전용 모델명 (빠른 응답 유지) */
 export function getPreviewModel(): string {
-  return process.env.GEMINI_PREVIEW_MODEL?.trim() || DEFAULT_PREVIEW_MODEL;
+  return normalizeModelName(process.env.GEMINI_PREVIEW_MODEL, DEFAULT_PREVIEW_MODEL);
 }
 
 let cachedClient: GoogleGenAI | null = null;

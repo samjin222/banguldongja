@@ -558,16 +558,9 @@ export default function ReportPageClient({ token }: { token: string }) {
               className="print-flow-card rounded-2xl border border-slate-800 bg-slate-900/90 p-5"
             >
               <div className="print-part-top">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold text-amber-400 print-accent">
-                    PART 0{idx + 1}
-                  </p>
-                  <span className="print-chars text-[10px] font-medium text-slate-500">
-                    {format(t.report.sectionChars, {
-                      chars: formatCharCount(sec.content.length, locale),
-                    })}
-                  </span>
-                </div>
+                <p className="text-xs font-bold text-amber-400 print-accent">
+                  PART 0{idx + 1}
+                </p>
                 <h2 className="print-headline mt-1 text-lg font-bold text-white">{sec.title}</h2>
                 <p className="print-highlight mt-2 rounded-xl bg-amber-500/10 px-3.5 py-2.5 text-sm font-medium text-amber-200">
                   {sec.highlight}

@@ -167,7 +167,8 @@ body {
 @media print {
   @page {
     size: A4 portrait;
-    margin: 16mm 14mm 16mm 14mm;
+    /* 좌우 여백은 .print-sheet 의 padding 으로도 확보한다(인쇄 드라이버·뷰어가 @page 좌우 여백을 무시해도 안전). */
+    margin: 16mm 0 16mm 0;
   }
 
   html {
@@ -176,6 +177,8 @@ body {
 
   html,
   body {
+    width: 100% !important;
+    max-width: 100% !important;
     background: #ffffff !important;
     color: #111827 !important;
     -webkit-print-color-adjust: exact !important;
@@ -194,7 +197,9 @@ body {
     max-width: none !important;
     min-height: 0 !important;
     margin: 0 !important;
-    padding: 0 !important;
+    /* v3.8: 좌우 14mm 안쪽 여백을 콘텐츠 패딩으로 직접 확보(어떤 인쇄 환경에서도 좌우 잘림 방지) */
+    box-sizing: border-box !important;
+    padding: 0 14mm !important;
     overflow: visible !important;
     background: #ffffff !important;
     color: #111827 !important;
