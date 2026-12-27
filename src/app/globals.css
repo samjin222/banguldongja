@@ -168,7 +168,8 @@ body {
   @page {
     size: A4 portrait;
     /* 좌우 여백은 .print-sheet 의 padding 으로도 확보한다(인쇄 드라이버·뷰어가 @page 좌우 여백을 무시해도 안전). */
-    margin: 16mm 0 16mm 0;
+    /* v3.9: 상하 여백을 16mm → 20mm 로 넉넉하게 */
+    margin: 20mm 0 20mm 0;
   }
 
   html {
