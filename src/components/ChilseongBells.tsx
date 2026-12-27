@@ -37,9 +37,8 @@ const CONSTELLATION_SEGMENTS: readonly (readonly [number, number])[] = [
   [5, 6],
 ];
 
-// 방울 실루엣(위 고리 → 종 몸통 → 아래 추).
-const BELL_BODY_PATH =
-  "M -3.5 -13.5 C -9.5 -13.5 -12.5 -8.5 -12.5 -2.5 C -12.5 3.5 -15 7 -16.5 9.5 C -12 12.5 12 12.5 16.5 9.5 C 15 7 12.5 3.5 12.5 -2.5 C 12.5 -8.5 9.5 -13.5 3.5 -13.5 Z";
+// 진짜 한국 전통 둥근 칠성방울(구체형 놋쇠 방울):
+// 종(치마) 모양이 아니라 동글동글한 구체 + 가운데 이음새 띠 + 아래쪽 소리 홈(슬릿)과 구멍 디테일.
 const SPARKLE_PATH =
   "M 0 -5.2 L 1.4 -1.4 L 5.2 0 L 1.4 1.4 L 0 5.2 L -1.4 1.4 L -5.2 0 L -1.4 -1.4 Z";
 
@@ -63,11 +62,12 @@ export default function ChilseongBells({
       className="block h-auto w-full select-none overflow-visible"
     >
       <defs>
-        <linearGradient id="bl-gold-grad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#fff6cf" />
-          <stop offset="45%" stopColor="#f0cf7d" />
-          <stop offset="100%" stopColor="#b9822c" />
-        </linearGradient>
+        <radialGradient id="bl-gold-grad" cx="34%" cy="28%" r="72%">
+          <stop offset="0%" stopColor="#fffbe0" />
+          <stop offset="38%" stopColor="#f2cf75" />
+          <stop offset="78%" stopColor="#c48a2a" />
+          <stop offset="100%" stopColor="#8d5b14" />
+        </radialGradient>
         <radialGradient id="bl-halo-grad" cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor="rgba(255,238,170,0.55)" />
           <stop offset="100%" stopColor="rgba(255,238,170,0)" />
@@ -160,16 +160,56 @@ export default function ChilseongBells({
               style={{ "--bl-i": index } as CSSProperties}
             >
               <circle r="20" className="bl-bell-halo" fill="url(#bl-halo-grad)" />
+              {/* 위쪽 매듭 고리 */}
               <circle
                 cx="0"
-                cy="-15.5"
+                cy="-15.6"
                 r="3.1"
                 className="bl-bell-loop"
                 fill="none"
-                strokeWidth="1.8"
+                strokeWidth="1.9"
               />
-              <path d={BELL_BODY_PATH} className="bl-bell-body" strokeWidth="1.4" />
-              <circle cx="0" cy="13" r="2.6" className="bl-bell-clapper" />
+              {/* 둥근 놋쇠 방울 몸통 (구체형) */}
+              <circle cx="0" cy="-0.5" r="13.2" className="bl-bell-body" strokeWidth="1.4" />
+              {/* 왼쪽 위 광택 하이라이트 */}
+              <ellipse
+                cx="-4.6"
+                cy="-6.2"
+                rx="4.2"
+                ry="2.6"
+                transform="rotate(-28 -4.6 -6.2)"
+                className="bl-bell-gloss"
+                aria-hidden="true"
+              />
+              {/* 가운데 전통 놋쇠 이음새 띠 */}
+              <path
+                d="M -13.1 -0.6 Q 0 2.8 13.1 -0.6"
+                fill="none"
+                className="bl-bell-seam"
+                strokeWidth="1.3"
+                strokeLinecap="round"
+                aria-hidden="true"
+              />
+              {/* 아래쪽 소리 홈(가로 슬릿) + 양끝 둥근 구멍 + 세로 십자 홈 */}
+              <path
+                d="M -6.8 6.4 Q 0 9.6 6.8 6.4"
+                fill="none"
+                className="bl-bell-slit"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                aria-hidden="true"
+              />
+              <circle cx="-6.9" cy="6.3" r="1.45" className="bl-bell-hole" aria-hidden="true" />
+              <circle cx="6.9" cy="6.3" r="1.45" className="bl-bell-hole" aria-hidden="true" />
+              <circle cx="0" cy="8.1" r="1.65" className="bl-bell-hole" aria-hidden="true" />
+              <path
+                d="M 0 3.2 L 0 11.4"
+                fill="none"
+                className="bl-bell-slit"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                aria-hidden="true"
+              />
               <path
                 d={SPARKLE_PATH}
                 transform="translate(14 -14)"

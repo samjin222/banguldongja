@@ -803,9 +803,12 @@ body {
   transition: fill 0.35s ease, opacity 0.35s ease;
 }
 .bl-bell-loop,
-.bl-bell-clapper,
+.bl-bell-seam,
+.bl-bell-slit,
+.bl-bell-hole,
+.bl-bell-gloss,
 .bl-bell-num-bg {
-  transition: fill 0.35s ease, stroke 0.35s ease;
+  transition: fill 0.35s ease, stroke 0.35s ease, opacity 0.35s ease;
 }
 .bl-bell-num {
   transition: fill 0.35s ease;
@@ -814,7 +817,7 @@ body {
 /* 꺼진 방울 */
 .bl-bell.is-dim .bl-bell-body {
   fill: #17223d;
-  stroke: rgba(232, 193, 104, 0.36);
+  stroke: rgba(232, 193, 104, 0.38);
 }
 .bl-bell.is-dim .bl-bell-halo {
   opacity: 0.3;
@@ -822,8 +825,17 @@ body {
 .bl-bell.is-dim .bl-bell-loop {
   stroke: rgba(232, 193, 104, 0.42);
 }
-.bl-bell.is-dim .bl-bell-clapper {
-  fill: rgba(232, 193, 104, 0.45);
+.bl-bell.is-dim .bl-bell-gloss {
+  fill: rgba(255, 244, 210, 0.08);
+}
+.bl-bell.is-dim .bl-bell-seam {
+  stroke: rgba(232, 193, 104, 0.28);
+}
+.bl-bell.is-dim .bl-bell-slit {
+  stroke: rgba(6, 10, 22, 0.72);
+}
+.bl-bell.is-dim .bl-bell-hole {
+  fill: rgba(6, 10, 22, 0.85);
 }
 .bl-bell.is-dim .bl-bell-num-bg {
   fill: rgba(15, 23, 42, 0.88);
@@ -841,7 +853,7 @@ body {
 .bl-bell.is-flashing .bl-bell-body {
   fill: url(#bl-gold-grad);
   stroke: #fff3c4;
-  filter: drop-shadow(0 0 5px rgba(246, 223, 159, 0.85));
+  filter: drop-shadow(0 0 6px rgba(246, 223, 159, 0.88));
 }
 .bl-bell.is-lit .bl-bell-halo,
 .bl-bell.is-flashing .bl-bell-halo {
@@ -851,10 +863,21 @@ body {
 .bl-bell.is-flashing .bl-bell-loop {
   stroke: #ffecb0;
 }
-.bl-bell.is-lit .bl-bell-clapper,
-.bl-bell.is-flashing .bl-bell-clapper {
-  fill: #fff8dc;
-  filter: drop-shadow(0 0 3px rgba(255, 240, 190, 0.9));
+.bl-bell.is-lit .bl-bell-gloss,
+.bl-bell.is-flashing .bl-bell-gloss {
+  fill: rgba(255, 255, 240, 0.52);
+}
+.bl-bell.is-lit .bl-bell-seam,
+.bl-bell.is-flashing .bl-bell-seam {
+  stroke: rgba(128, 82, 16, 0.58);
+}
+.bl-bell.is-lit .bl-bell-slit,
+.bl-bell.is-flashing .bl-bell-slit {
+  stroke: rgba(74, 42, 6, 0.88);
+}
+.bl-bell.is-lit .bl-bell-hole,
+.bl-bell.is-flashing .bl-bell-hole {
+  fill: rgba(58, 32, 4, 0.92);
 }
 .bl-bell.is-lit .bl-bell-num-bg,
 .bl-bell.is-flashing .bl-bell-num-bg {
@@ -933,33 +956,44 @@ body {
   }
 }
 
-/* 완료 순간: 칠성방울 7개가 한꺼번에 황금빛으로 공명 */
+/* 완료 순간: 칠성방울 7개가 1.5초 동안 함께 황금빛으로 울리며 공명 */
 .bl-bell-finale {
-  animation: blBellFinale 0.34s ease-out calc(var(--bl-i, 0) * 0.03s) both;
+  animation: blBellFinale 1.4s ease-in-out calc(var(--bl-i, 0) * 0.04s) both;
 }
 @keyframes blBellFinale {
   0% {
-    transform: scale(1);
-    filter: drop-shadow(0 0 4px rgba(246, 223, 159, 0.7));
+    transform: scale(1) rotate(0deg);
+    filter: drop-shadow(0 0 5px rgba(246, 223, 159, 0.75));
   }
-  60% {
-    transform: scale(1.16);
-    filter: drop-shadow(0 0 14px rgba(255, 240, 180, 1));
+  20% {
+    transform: scale(1.2) rotate(8deg);
+    filter: drop-shadow(0 0 16px rgba(255, 240, 180, 1));
+  }
+  40% {
+    transform: scale(1.1) rotate(-6deg);
+    filter: drop-shadow(0 0 12px rgba(255, 236, 170, 0.95));
+  }
+  65% {
+    transform: scale(1.16) rotate(4deg);
+    filter: drop-shadow(0 0 15px rgba(255, 240, 180, 1));
   }
   100% {
-    transform: scale(1.05);
-    filter: drop-shadow(0 0 10px rgba(255, 236, 170, 0.95));
+    transform: scale(1.06) rotate(0deg);
+    filter: drop-shadow(0 0 12px rgba(255, 236, 170, 0.95));
   }
 }
 .bl-finale-flash {
-  animation: blFinaleFlash 0.4s ease-out both;
+  animation: blFinaleFlash 1.45s ease-out both;
 }
 @keyframes blFinaleFlash {
   0% {
     opacity: 0;
   }
-  35% {
-    opacity: 1;
+  20% {
+    opacity: 0.9;
+  }
+  55% {
+    opacity: 0.55;
   }
   100% {
     opacity: 0;
@@ -968,7 +1002,7 @@ body {
 
 /* 말풍선 대사 페이드 전환 */
 .bl-bubble-in {
-  animation: blBubbleIn 0.42s ease both;
+  animation: blBubbleIn 0.24s ease both;
 }
 @keyframes blBubbleIn {
   0% {

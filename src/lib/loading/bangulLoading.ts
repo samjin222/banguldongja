@@ -188,5 +188,5 @@ export function createDustParticles(count = 20, seed = 20270301): DustParticle[]
   }));
 }
 
-/** 완료 피날레 유지 시간(ms). 250~400ms 사이 짧은 공명 뒤 화면을 전환한다. */
-export const FINALE_DURATION_MS = 320;
+/** 완료 피날레 유지 시간(ms). 7개 칠성방울이 함께 울리고 완료 대사가 또렷이 보이도록 1.5초 유지한다. */
+export const FINALE_DURATION_MS = 1500;

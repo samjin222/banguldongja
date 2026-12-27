@@ -227,8 +227,7 @@ describe("금빛 먼지 파티클 생성", () => {
 });
 
 describe("완료 피날레 시간", () => {
-  it("250~400ms 사이의 짧은 공명 뒤 전환한다", () => {
-    expect(FINALE_DURATION_MS).toBeGreaterThanOrEqual(250);
-    expect(FINALE_DURATION_MS).toBeLessThanOrEqual(400);
+  it("완료 공명과 대사가 충분히 보이도록 1.5초(1500ms) 유지한다", () => {
+    expect(FINALE_DURATION_MS).toBe(1500);
   });
 });
