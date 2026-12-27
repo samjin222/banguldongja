@@ -24,7 +24,7 @@ import {
  * 프리미엄 분량(1,000~1,600자 × 여러 목차)을 thinking 포함해 여유 있게 끝내도록 90초로 늘렸다.
  * (라우트 maxDuration 300초 안에서 파트별 최대 2회 시도까지 안전하게 들어온다.)
  */
-const ATTEMPT_TIMEOUT_MS = 90_000;
+const ATTEMPT_TIMEOUT_MS = 150_000;
 /** 한 파트가 실패했을 때 같은 실행 안에서 한 번 더 시도 */
 const PART_MAX_ATTEMPTS = 2;
 const MAX_ATTEMPTS_PER_RUN = 1;
@@ -168,7 +168,10 @@ async function generateReportPart(
             systemInstruction: systemPrompt,
             responseMimeType: "application/json",
             responseSchema: partSchema,
-            temperature: 0.7,
+            thinkingConfig: {
+              // gemini-3.6-flash 기본값(MEDIUM)은 파트 B(12개월 메타)에서 지연되므로 LOW로 최적화
+              thinkingLevel: "LOW" as never,
+            },
           },
         }),
         ATTEMPT_TIMEOUT_MS

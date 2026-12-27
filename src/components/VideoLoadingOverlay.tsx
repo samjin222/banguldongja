@@ -31,19 +31,15 @@ export default function VideoLoadingOverlay({
   const isTimerDone = elapsedMs >= totalMs;
   const hasVideo = Boolean(VIDEO_URL) && !videoFailed;
 
-  // 1. 10초 타이머 진행 (100ms 단위 부드러운 게이지 업데이트)
+  // 1. 10초 연출 이후에도 리포트가 생성 중이면 타이머를 멈추지 않고 경과 시간을 계속 잰다.
   useEffect(() => {
     const startedAt = Date.now();
     const timer = window.setInterval(() => {
-      const diff = Date.now() - startedAt;
-      setElapsedMs(Math.min(diff, totalMs));
-      if (diff >= totalMs) {
-        window.clearInterval(timer);
-      }
+      setElapsedMs(Date.now() - startedAt);
     }, 100);
 
     return () => window.clearInterval(timer);
-  }, [totalMs]);
+  }, []);
 
   // 2. Safari 저전력 모드 등으로 자동재생이 막혔을 때 폴백 버튼 노출
   useEffect(() => {
@@ -62,12 +58,20 @@ export default function VideoLoadingOverlay({
     }
   }, [isTimerDone, isReportReady, onComplete]);
 
-  const progressPct = Math.min(100, Math.round((elapsedMs / totalMs) * 100));
+  // 완료 전에는 절대 100%로 멈추지 않고, 0~75%(10초) -> 이후 99%까지 부드럽게 점근한다.
+  const progressPct = isTimerDone && isReportReady
+    ? 100
+    : elapsedMs < totalMs
+      ? Math.round((elapsedMs / totalMs) * 75)
+      : Math.min(
+          99,
+          Math.round(75 + 24 * (1 - Math.exp(-(elapsedMs - totalMs) / 18_000)))
+        );
   const messages = t.loading.messages;
-  const msgIdx = Math.min(
-    messages.length - 1,
-    Math.floor((elapsedMs / totalMs) * messages.length)
-  );
+  const elapsedSec = Math.floor(elapsedMs / 1000);
+  // 3.5초마다 문구를 끝없이 부드럽게 순환한다.
+  const msgIdx = Math.floor(elapsedMs / 3_500) % messages.length;
+  const isWaitingExtra = isTimerDone && !isReportReady;
 
   const toggleSound = () => {
     if (!videoRef.current) return;
@@ -164,22 +168,37 @@ export default function VideoLoadingOverlay({
 
         {/* 하단 분석 문구 & 진행률 바 */}
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950 via-slate-950/90 to-transparent px-6 pb-8 pt-16">
-          <p className="mb-3 text-center text-sm font-medium text-amber-100">
-            {isTimerDone && !isReportReady
-              ? t.loading.finalizing
-              : messages[msgIdx]}
-          </p>
+          <div className="mb-3 flex items-center justify-center gap-2.5">
+            {!isReportReady && (
+              <span
+                aria-hidden="true"
+                className="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-amber-300/30 border-t-amber-300"
+              />
+            )}
+            <p className="text-center text-sm font-medium text-amber-100">
+              {messages[msgIdx]}
+            </p>
+          </div>
 
-          <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+          <div className="relative h-2 w-full overflow-hidden rounded-full bg-slate-800">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-100"
+              className={`h-full rounded-full bg-gradient-to-r from-amber-400 via-yellow-200 to-orange-500 transition-all duration-300 ${
+                isWaitingExtra ? "animate-pulse" : ""
+              }`}
               style={{ width: `${progressPct}%` }}
             />
           </div>
 
           <p className="mt-2 text-center text-xs text-slate-400">
-            {format(t.loading.progress, { pct: progressPct })}
+            {isWaitingExtra
+              ? `${format(t.loading.progress, { pct: progressPct })} · ${format(t.loading.elapsedHint, { sec: elapsedSec })}`
+              : format(t.loading.progress, { pct: progressPct })}
           </p>
+          {isWaitingExtra && (
+            <p className="mt-1 text-center text-[11px] text-amber-200/70">
+              {t.loading.waitNote}
+            </p>
+          )}
         </div>
       </div>
     </div>
