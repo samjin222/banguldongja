@@ -507,6 +507,15 @@ function buildDynamicFlagsNote(me: SajuResult, partner?: SajuResult): string {
       "[본인 시주 미상] 태어난 시간을 제외한 6글자(년·월·일주) 기준으로 해석했음을 첫 목차에 자연스럽게 반영하세요. 시주를 추측하지 마세요."
     );
   }
+  if (me.dstApplied) {
+    notes.push(
+      `[본인 서머타임 보정] 한국 서머타임(−60분) 자동 보정 적용됨 (${me.dstPeriodLabel ?? "한국 과거 서머타임 기간"}). 출생 당시 일광절약시간제 시행 기간이어서 1시간 앞당긴 시계 시각을 표준시 기준으로 환산한 뒤 진태양시(−32분)를 더해 사주를 계산했습니다. 첫 목차 등에 이 보정 사실을 한 번 자연스럽게 언급하되, 사주 원국(년·월·일·시주)을 다시 계산하거나 다른 시각을 추정하지 마세요.`
+    );
+  } else if (me.pillars.hour === null && me.dstInPeriod) {
+    notes.push(
+      "[본인 서머타임 기간 출생·시각 미상] 출생 날짜가 과거 한국 서머타임 시행 기간에 들어가지만 시각을 몰라 6글자 기준으로 계산했음을 자연스럽게 반영하세요. 시각을 추측하지 마세요."
+    );
+  }
   if (me.boundary.yearBoundaryUncertain || me.boundary.monthBoundaryUncertain) {
     notes.push(
       `[본인 절기 경계일] yearBoundaryUncertain=${me.boundary.yearBoundaryUncertain}, monthBoundaryUncertain=${me.boundary.monthBoundaryUncertain} — 태어난 날이 절기 경계일이라 월주(또는 연주)가 달라질 수 있으니 두 가능성을 모두 짧게 언급하세요.`
@@ -517,6 +526,11 @@ function buildDynamicFlagsNote(me: SajuResult, partner?: SajuResult): string {
     if (partner.pillars.hour === null) {
       notes.push(
         "[상대방 시주 미상] 상대방 역시 6글자(년·월·일주) 기준 해석임을 자연스럽게 반영하고 시주를 추측하지 마세요."
+      );
+    }
+    if (partner.dstApplied) {
+      notes.push(
+        `[상대방 서머타임 보정] 상대방은 한국 서머타임(−60분) 자동 보정 적용됨 (${partner.dstPeriodLabel ?? "한국 과거 서머타임 기간"}). 상대방 사주도 표준시 기준으로 환산해 계산했으며, 원국을 다시 계산하거나 시각을 추정하지 마세요.`
       );
     }
     if (partner.boundary.yearBoundaryUncertain || partner.boundary.monthBoundaryUncertain) {

@@ -47,6 +47,7 @@ export const ko = {
       trust1: "✓ 건별 즉시결제",
       trust2: "✓ 결제 후 90일 다시보기",
       trust3: "✓ 회원가입 불필요",
+      trust4: "✓ 한국 과거 서머타임 자동 보정",
       imageAlt: "방울과 부채를 든 귀여운 동자승 방울동자 캐릭터",
     },
     preview: {
@@ -75,6 +76,11 @@ export const ko = {
       guidance:
         "{aiNotice} 무료 요약은 참고용이며, 자세한 풀이는 유료 리포트에서 확인하실 수 있어요.",
       ctaPaid: "이 사주로 유료 풀이 보기 (상품 고르기)",
+      dstBadgeTitle: "🕰️ 서머타임 자동 보정 적용 (−60분)",
+      dstBadgeBody: "당시 시행 기간 출생으로 표준시 기준 시각을 자동 보정했습니다.",
+      dstDateOnlyNote:
+        "출생 날짜가 과거 서머타임 시행 기간에 해당해요. 태어난 시각을 입력하면 −60분 보정을 함께 적용해 드려요.",
+      basisLine: "적용 기준: 진태양시 −32분 · 야자시 익일 · 서머타임 자동 감지",
     },
     products: {
       heading: "방울동자 핵심 풀이",
@@ -137,6 +143,12 @@ export const ko = {
     exactMode: "정확한 시각 입력",
     branchMode: "12지시로 선택",
     exactNote: "* 진태양시(-32분) 및 과거 표준시·서머타임은 엔진이 자동 보정합니다.",
+    dstTrustBadge: "한국 과거 서머타임·진태양시(−32분) 자동 보정",
+    dstDetected: "🕰️ {period} 출생 — −60분 자동 보정 예정",
+    dstDetectedBoundary:
+      "🕰️ {period} 전환일(경계일) — 출생 시각에 따라 −60분 보정이 달라집니다",
+    dstDetectedUnknown:
+      "🕰️ {period} 기간 내 출생(날짜 기준) — 시각을 입력하면 −60분 보정 적용",
     branchPlaceholder: "시간대를 선택해 주세요",
     branchOption: "{label} ({range})",
     midnightConfirm: "{notice} 입력한 날짜({date})가 맞는지 확인했습니다.",
@@ -326,6 +338,10 @@ export const ko = {
     notFound: "조회 링크를 찾을 수 없습니다. 주문번호를 다시 확인해 주세요.",
     support: "고객센터: {phone} / {email}",
     pending: "준비 중",
+    dstBadgeTitle: "🕰️ 서머타임 자동 보정 적용 (−60분)",
+    dstBadgeBody: "당시 시행 기간 출생으로 표준시 기준 시각을 자동 보정했습니다.",
+    dstPartnerPrefix: "상대방 · ",
+    basisLine: "적용 기준: 진태양시 −32분 · 야자시 익일 · 서머타임 자동 감지",
   },
   legal: {
     terms: {

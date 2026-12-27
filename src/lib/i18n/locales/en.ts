@@ -48,6 +48,7 @@ export const en: Messages = {
       trust1: "✓ Instant per-reading payment",
       trust2: "✓ Re-read for 90 days after purchase",
       trust3: "✓ No sign-up required",
+      trust4: "✓ Past Korean daylight saving auto-corrected",
       imageAlt: "Bangul Dongja, a cute little monk holding a bell and a fan",
     },
     preview: {
@@ -77,6 +78,12 @@ export const en: Messages = {
       guidance:
         "{aiNotice} This free summary is for reference only; the full reading is available in the paid report.",
       ctaPaid: "Get the paid reading for this chart (choose a product)",
+      dstBadgeTitle: "🕰️ Daylight saving auto-correction applied (−60 min)",
+      dstBadgeBody:
+        "Born during a past daylight saving period, so the recorded time was automatically converted to standard time.",
+      dstDateOnlyNote:
+        "Your birth date falls within a past daylight saving period. Enter your birth time and we'll also apply the −60 min correction.",
+      basisLine: "Basis: true solar time −32 min · next-day Zi hour · DST auto-detected",
     },
     products: {
       heading: "Bangul Dongja core readings",
@@ -141,6 +148,13 @@ export const en: Messages = {
     branchMode: "Choose a 12 double-hour",
     exactNote:
       "* The engine automatically corrects for true solar time (−32 min), past standard time, and daylight saving.",
+    dstTrustBadge:
+      "Auto-corrected for past Korean daylight saving & true solar time (−32 min)",
+    dstDetected: "🕰️ Born during {period} — −60 min auto-correction will apply",
+    dstDetectedBoundary:
+      "🕰️ {period} transition day — the −60 min correction depends on your birth time",
+    dstDetectedUnknown:
+      "🕰️ Born within {period} (date basis) — enter a time to apply the −60 min correction",
     branchPlaceholder: "Select a time range",
     branchOption: "{label} ({range})",
     midnightConfirm: "{notice} I've checked that the date ({date}) is right.",
@@ -331,6 +345,11 @@ export const en: Messages = {
     notFound: "We couldn't find that link. Please check your order number again.",
     support: "Support: {phone} / {email}",
     pending: "Coming soon",
+    dstBadgeTitle: "🕰️ Daylight saving auto-correction applied (−60 min)",
+    dstBadgeBody:
+      "Born during a past daylight saving period, so the recorded time was automatically converted to standard time.",
+    dstPartnerPrefix: "Partner · ",
+    basisLine: "Basis: true solar time −32 min · next-day Zi hour · DST auto-detected",
   },
   legal: {
     terms: {

@@ -9,6 +9,7 @@
 
 > 아래 “검증 결과”대로 이 폴더에서 `npm install` → `tsc --noEmit` → `npm test`(9/9 통과) → `npm run build`(환경 변수 0개) → `next start` 스모크 테스트까지 실제로 실행해 확인했습니다.
 > **2026-12-27 추가**: 한·영·일(ko/en/ja) 다국어(UI·무료 맛보기·유료 AI 풀이·약관 요약)와 방울동자 캐릭터 이미지·10초 로딩 영상 연결을 반영하고 다시 검증했습니다(아래 5장 끝 “다국어·미디어 반영 후 재검증”).
+> **2026-12-27 추가 ③(v3.1 — 서머타임 자동 보정 · AI 503 폴백)**: 한국 과거 서머타임(1948~1951·1955~1960·1987~1988, KASI/IANA tzdb 검증) 자동 보정(−60분, 진태양시 −32분과 합산 −92분)과 무료 맛보기·유료 리포트 상단 배지·폼 안내(ko/en/ja)를 넣었습니다(`src/lib/saju/koreaDst.ts`, `src/lib/saju/__tests__/koreaDst.test.ts`). 또한 Gemini API의 일시적 `503 UNAVAILABLE`/`429 RESOURCE_EXHAUSTED`에는 2.5~4초 backoff 후 기본 모델 1회 재시도 → 계속 과부하면 `GEMINI_FALLBACK_MODEL`(기본 `gemini-3.5-flash-lite`, `thinkingConfig` 미전송)로 해당 파트만 자동 폴백합니다(`src/lib/ai/generateReport.ts`, `src/lib/ai/__tests__/generateReportResilience.test.ts`).
 > **2026-12-27 추가 ②(프리미엄 업그레이드)**: 유료 리포트를 2~3만 원대 상품답게 끌어올렸습니다 — `GEMINI_MODEL` 환경변수(기본 `gemini-3.6-flash`) · **파트별 병렬 생성**(올인원 3파트 / 세트 2파트 / 단품 2파트) · 섹션 목표 1,000~1,600자(스키마 ko 500~3,000 · en 800~8,000 · ja 450~3,200) · 파트당 90초 타임아웃 · 라우트 `maxDuration = 300` · 리포트 `📄 PDF로 저장 / 인쇄` 버튼과 인쇄용 CSS · 관리자 테스트 바이패스 주문은 자동 환불을 시도하지 않고 `FAILED`만 기록(아래 6장 E절, 3장 업데이트 방법).
 > 단, **실제 결제·AI·DB 호출(E2E)** 은 API 키가 없어 확인하지 못했습니다(아래 “남은 위험” 참고).
 
@@ -199,6 +200,7 @@ GitHub 저장소 화면 → **Add file → Upload files**로 아래 파일만 �
 | `SUPABASE_SERVICE_ROLE_KEY` | 필수(결제) | 〃 | 위와 동일(503). **절대 브라우저 노출 금지** |
 | `GEMINI_API_KEY` | 필수(AI) | Google AI Studio | 무료 맛보기는 규칙 기반 기본 요약으로 폴백, 유료 생성은 실패 처리 |
 | `GEMINI_MODEL` | 선택 | 유료 리포트 생성 모델 (기본 `gemini-3.6-flash`) | 기본값 사용. `gemini-3.8-flash`는 thinking 과다로 50초 타임아웃이 잦았고 `3.5-flash-lite`는 깊이가 얕아 그 사이의 Flash를 기본값으로 둠 |
+| `GEMINI_FALLBACK_MODEL` | 선택 | 과부하(503/429) 시 예비 모델 (기본 `gemini-3.5-flash-lite`) | 재시도 후에도 계속 과부하면 해당 파트만 폴백(`thinkingConfig` 미전송). `off`/`none`이면 폴백 비활성 |
 | `GEMINI_PREVIEW_MODEL` | 선택 | 무료 맛보기 모델 (기본 `gemini-3.5-flash-lite`) | 기본값 사용(빠른 응답 우선) |
 | `PORTONE_API_SECRET` | 필수(결제) | 포트원 콘솔 → API Secret | 결제 검증 라우트 503 |
 | `PORTONE_WEBHOOK_SECRET` | 필수(결제) | 포트원 콘솔 → 웹훅 관리 | 웹훅 라우트 503 |

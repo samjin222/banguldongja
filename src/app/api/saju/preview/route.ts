@@ -137,6 +137,9 @@ function buildPreviewPrompt(saju: SajuResult, locale: Locale): string {
   const fiveElements = saju.fiveElements;
   const boundaryUncertain =
     saju.boundary.yearBoundaryUncertain || saju.boundary.monthBoundaryUncertain;
+  const dstNote = saju.dstApplied
+    ? (saju.dstPeriodLabel ?? "한국 과거 서머타임")
+    : "";
 
   if (locale === "en") {
     return `
@@ -153,6 +156,7 @@ Hour pillar unknown: ${saju.inputNormalized.isTimeUnknown}
 Solar-term boundary uncertainty: year(${saju.boundary.yearBoundaryUncertain}), month(${saju.boundary.monthBoundaryUncertain})
 ${boundaryUncertain ? "- The birth date may fall on a solar-term boundary, so mention in one short sentence that the month (or year) pillar could differ." : ""}
 ${saju.inputNormalized.isTimeUnknown ? "- Add naturally that this reading is based on six characters without the birth hour." : ""}
+${saju.dstApplied ? `- Korean daylight saving time was in effect at birth (${dstNote}), so the recorded clock time was corrected by −60 minutes (automatic DST correction). Mention this correction once in one natural sentence.` : ""}
 `.trim();
   }
 
@@ -171,6 +175,7 @@ ${saju.inputNormalized.isTimeUnknown ? "- Add naturally that this reading is bas
 節気境界の不確実性：年柱(${saju.boundary.yearBoundaryUncertain})、月柱(${saju.boundary.monthBoundaryUncertain})
 ${boundaryUncertain ? "- 節気の境界日生まれのため、月柱（または年柱）が変わる可能性があることを1文で短く案内してください。" : ""}
 ${saju.inputNormalized.isTimeUnknown ? "- 出生時刻を除いた6文字（年・月・日）基準の解釈であることを自然に添えてください。" : ""}
+${saju.dstApplied ? `- 出生当時は韓国のサマータイム（夏時間）実施期間（${dstNote}）だったため、記録された時計時刻を−60分補正（サマータイム自動補正）して計算しました。この補正を1文で自然に触れてください。` : ""}
 `.trim();
   }
 
@@ -187,6 +192,7 @@ ${saju.inputNormalized.isTimeUnknown ? "- 出生時刻を除いた6文字（年�
 절기 경계 불확실: 연주(${saju.boundary.yearBoundaryUncertain}), 월주(${saju.boundary.monthBoundaryUncertain})
 ${boundaryUncertain ? "- 절기 경계일 출생이므로 월주(또는 연주)가 달라질 수 있음을 1문장으로 짧게 안내하세요." : ""}
 ${saju.inputNormalized.isTimeUnknown ? "- 태어난 시간을 제외한 6글자 기준 해석임을 자연스럽게 덧붙이세요." : ""}
+${saju.dstApplied ? `- 출생 당시는 한국 서머타임(일광절약시간제) 시행 기간(${dstNote})이어서 기록된 시계 시각을 −60분 보정(서머타임 자동 보정)해 계산했습니다. 이 보정 사실을 1문장으로 자연스럽게 언급하세요.` : ""}
 `.trim();
 }
 
@@ -336,7 +342,7 @@ export async function POST(request: Request) {
     const redis = getRedisClient();
     // 캐시 키에 언어를 포함해 언어가 섞이지 않게 한다(v3: 다국어 도입).
     const cacheKey =
-      `bangul:preview:cache:v3:${locale}:` +
+      `bangul:preview:cache:v4:${locale}:` +
       crypto.createHash("sha256").update(JSON.stringify(normalizedInput)).digest("hex");
 
     // 3. Redis 24시간 캐시 조회 (AI 요약이 성공했던 결과만 캐시)
@@ -366,6 +372,14 @@ export async function POST(request: Request) {
       targetYearFortune: saju.targetYearFortune,
       boundary: saju.boundary,
       warnings: saju.warnings,
+      // 서머타임 자동 보정 메타 (UI 배지·안내용)
+      dstApplied: saju.dstApplied,
+      dstOffsetMinutes: saju.dstOffsetMinutes,
+      dstPeriodLabel: saju.dstPeriodLabel ?? null,
+      dstPeriod: saju.dstPeriod ?? null,
+      dstInPeriod: saju.dstInPeriod ?? false,
+      dstBoundary: saju.dstBoundary ?? false,
+      solarCorrectionMinutes: saju.inputNormalized.solarCorrectionMinutes,
       preview,
       previewSource,
       locale,

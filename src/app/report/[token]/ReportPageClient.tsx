@@ -5,9 +5,11 @@ import { useSearchParams } from "next/navigation";
 import VideoLoadingOverlay from "@/components/VideoLoadingOverlay";
 import { BIZ_INFO, actualOrUndefined } from "@/lib/config/bizInfo";
 import { getLocalizedProductTitle } from "@/lib/config/products";
+import type { SajuResult } from "@/lib/saju/manseryeok";
+import { getKoreaDstInfo } from "@/lib/saju/koreaDst";
 import type { GeneratedReport } from "@/lib/ai/schemas";
 import { useI18n } from "@/lib/i18n/I18nProvider";
-import { formatMonth } from "@/lib/i18n/saju-terms";
+import { formatDstPeriodShort, formatMonth, type DstPeriodDisplay } from "@/lib/i18n/saju-terms";
 
 interface ReportApiResponse {
   status:
@@ -22,8 +24,31 @@ interface ReportApiResponse {
   clientDetail?: string;
   paymentId?: string;
   product?: { code: string; title: string };
+  /** 엔진 계산 결과(단품: SajuResult, 궁합: { me, partner }) */
+  saju?: SajuResult | { me: SajuResult; partner?: SajuResult } | null;
   report?: GeneratedReport;
   completedAt?: string;
+}
+
+/** 리포트 상단 서머타임 배지용 — 서버 응답에 메타가 없으면(v3.0 이전 저장분) 저장된 표준시 정보로 다시 판별 */
+function resolveDstPeriod(saju: SajuResult | null): DstPeriodDisplay | null {
+  if (!saju) return null;
+  if (typeof saju.dstApplied === "boolean") {
+    return saju.dstApplied && saju.dstPeriod ? saju.dstPeriod : null;
+  }
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(saju.inputNormalized?.solarDate ?? "");
+  if (!match) return null;
+  const [hh, mm] = (saju.inputNormalized?.birthTimeClock ?? "12:00").split(":").map(Number);
+  const info = getKoreaDstInfo(
+    "SOLAR",
+    Number(match[1]),
+    Number(match[2]),
+    Number(match[3]),
+    hh,
+    mm,
+    Boolean(saju.inputNormalized?.isTimeUnknown)
+  );
+  return info.applied && info.period ? info.period : null;
 }
 
 const TAG_STYLE: Record<string, string> = {
@@ -262,6 +287,18 @@ export default function ReportPageClient({ token }: { token: string }) {
     ? getLocalizedProductTitle(product.code, locale, product.title)
     : "";
 
+  // 서머타임 자동 보정 배지 (본인 / 궁합 상대방)
+  const rawSaju = data.saju ?? null;
+  const meSaju: SajuResult | null = rawSaju
+    ? "me" in rawSaju
+      ? rawSaju.me
+      : rawSaju
+    : null;
+  const partnerSaju: SajuResult | null =
+    rawSaju && "me" in rawSaju ? (rawSaju.partner ?? null) : null;
+  const meDstPeriod = resolveDstPeriod(meSaju);
+  const partnerDstPeriod = resolveDstPeriod(partnerSaju);
+
   // 프리미엄 분량 체감용 — 전체 글자 수와 예상 읽기 시간
   const totalChars = report.sections.reduce(
     (sum, sec) => sum + sec.content.length + sec.actionTip.length,
@@ -291,6 +328,35 @@ export default function ReportPageClient({ token }: { token: string }) {
         </button>
       </div>
 
+      {/* 서머타임 해당 출생자: 리포트 상단 강조 배지 */}
+      {(meDstPeriod || partnerDstPeriod) && (
+        <div className="mb-4 rounded-2xl border border-amber-400/50 bg-gradient-to-r from-amber-500/20 via-amber-400/10 to-transparent px-4 py-3.5">
+          {meDstPeriod && (
+            <>
+              <p className="text-sm font-bold leading-5 text-amber-200">
+                {t.report.dstBadgeTitle}
+              </p>
+              <p className="mt-1 text-[11px] leading-5 text-amber-100/85">
+                {t.report.dstBadgeBody}{" "}
+                <span className="font-semibold text-amber-200/90">
+                  {formatDstPeriodShort(meDstPeriod, locale)}
+                </span>
+              </p>
+            </>
+          )}
+          {partnerDstPeriod && (
+            <p
+              className={`text-xs font-semibold leading-5 text-amber-200 ${
+                meDstPeriod ? "mt-2 border-t border-amber-400/20 pt-2" : ""
+              }`}
+            >
+              {t.report.dstPartnerPrefix}
+              {t.report.dstBadgeTitle} · {formatDstPeriodShort(partnerDstPeriod, locale)}
+            </p>
+          )}
+        </div>
+      )}
+
       <header className="mb-6 rounded-3xl border border-amber-500/30 bg-slate-900 p-6">
         <span className="inline-block rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-300">
           {productTitle}
@@ -313,6 +379,13 @@ export default function ReportPageClient({ token }: { token: string }) {
             chars: formatCharCount(totalChars, locale),
             minutes: readingMinutes,
           })}
+        </p>
+        {/* 사주 계산 기준 한 줄 신뢰 표시 (모든 출생자 공통) */}
+        <p className="mt-2 flex items-start gap-1 text-[10px] leading-4 text-slate-500">
+          <span aria-hidden="true" className="text-amber-400/70">
+            ✓
+          </span>
+          <span>{t.report.basisLine}</span>
         </p>
       </header>
 

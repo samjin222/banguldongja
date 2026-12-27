@@ -19,6 +19,7 @@ import type { FiveElement, Pillar, SajuInput } from "@/lib/saju/manseryeok";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import {
   ELEMENT_LABELS,
+  formatDstPeriodShort,
   formatPrice,
   translateTenGod,
 } from "@/lib/i18n/saju-terms";
@@ -42,6 +43,13 @@ interface PreviewResponse {
   };
   boundary: { yearBoundaryUncertain: boolean; monthBoundaryUncertain: boolean };
   warnings: string[];
+  /** 서머타임 자동 보정 메타 */
+  dstApplied?: boolean;
+  dstOffsetMinutes?: number;
+  dstPeriodLabel?: string | null;
+  dstPeriod?: { year: number; startDate: string; endDate: string } | null;
+  dstInPeriod?: boolean;
+  dstBoundary?: boolean;
   preview: { dayMasterTitle: string; summary: string; teaserHook: string };
   previewSource?: "AI" | "RULE";
 }
@@ -431,6 +439,7 @@ export default function HomeClient() {
           <span>{t.home.hero.trust1}</span>
           <span>{t.home.hero.trust2}</span>
           <span>{t.home.hero.trust3}</span>
+          <span className="text-amber-200/80">{t.home.hero.trust4}</span>
         </div>
       </section>
 
@@ -475,6 +484,21 @@ export default function HomeClient() {
                   {previewResult.engineVersion}
                 </span>
               </div>
+
+              {/* 서머타임 해당 출생자: 눈에 띄는 강조 배지 */}
+              {previewResult.dstApplied && previewResult.dstPeriod && (
+                <div className="mb-4 rounded-2xl border border-amber-400/50 bg-gradient-to-r from-amber-500/20 via-amber-400/10 to-transparent px-4 py-3">
+                  <p className="text-sm font-bold leading-5 text-amber-200">
+                    {t.home.preview.dstBadgeTitle}
+                  </p>
+                  <p className="mt-1 text-[11px] leading-5 text-amber-100/85">
+                    {t.home.preview.dstBadgeBody}{" "}
+                    <span className="font-semibold text-amber-200/90">
+                      {formatDstPeriodShort(previewResult.dstPeriod, locale)}
+                    </span>
+                  </p>
+                </div>
+              )}
               <div className="grid grid-cols-4 gap-2">
                 <PillarCard
                   label={t.home.preview.pillarYear}
@@ -534,6 +558,13 @@ export default function HomeClient() {
                   previewResult.boundary.monthBoundaryUncertain) && (
                   <p className="mt-1 text-amber-200/90">{t.home.preview.boundaryNote}</p>
                 )}
+                {!previewResult.dstApplied &&
+                  previewResult.dstInPeriod &&
+                  previewResult.pillars.hour === null && (
+                    <p className="mt-1 text-amber-200/85">
+                      {t.home.preview.dstDateOnlyNote}
+                    </p>
+                  )}
                 {locale === "ko" && previewResult.warnings.length > 0 && (
                   <ul className="mt-1 space-y-0.5 text-[11px] text-slate-400">
                     {previewResult.warnings.map((w) => (
@@ -541,6 +572,13 @@ export default function HomeClient() {
                     ))}
                   </ul>
                 )}
+                {/* 계산 기준 한 줄 신뢰 표시 (모든 출생자 공통) */}
+                <p className="mt-2 flex items-start gap-1 border-t border-slate-800/80 pt-2 text-[10px] leading-4 text-slate-500">
+                  <span aria-hidden="true" className="text-amber-400/70">
+                    ✓
+                  </span>
+                  <span>{t.home.preview.basisLine}</span>
+                </p>
               </div>
             </div>
 

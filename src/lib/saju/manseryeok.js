@@ -209,15 +209,18 @@ function tenGodIndex(dayStem, targetStem) {
 /* ==================================================================
  * 방울동자 만세력 엔진 v2 — Next.js 서버용 드롭인 모듈
  *  - 입력: 양력/음력(윤달) 생년월일시(당시 한국 벽시계), 성별
- *  - 역사적 한국 표준시 보정(1908~1912 +8:30, 1954~1961 +8:30, 서머타임)
+ *  - 역사적 한국 표준시 보정(1908~1912 +8:30, 1954~1961 +8:30)
+ *  - 한국 과거 서머타임 자동 보정: koreaDst.ts의 공식 기간 테이블로 판별 → −60분 추가 적용
+ *    (진태양시 −32분과 합산 시 서머타임 출생자는 총 −92분)
  *  - 진태양시 보정(기본 −32분, 서울 127°E 기준)은 일주·시주에만 적용
  *  - 년주=입춘, 월주=12절 절입 시각(시·분) 기준 · 절입 시각은 VSOP87D로 계산
  *  - 십성(천간 + 지지 본기 + 지장간), 대운, 세운(2027~2029), 월별 간지(양력 달력)
- *  - '태어난 시 모름'은 시주 null(6글자) + 절기 경계 불확실 플래그
+ *  - '태어난 시 모름'은 시주 null(6글자) + 절기 경계 불확실 플래그 (서머타임은 날짜 기준 안내만)
  * ================================================================== */
 import KoreanLunarCalendar from "korean-lunar-calendar";
+import { getKoreaDstInfo, formatKoreaDstPeriodLabel } from "./koreaDst";
 
-export const ENGINE_VERSION = "banguldongja-manseryeok-2.0.0";
+export const ENGINE_VERSION = "banguldongja-manseryeok-2.1.0";
 
 const TEN_GOD_KO = ["비견", "겁재", "식신", "상관", "편재", "정재", "편관", "정관", "편인", "정인"];
 
@@ -237,37 +240,17 @@ const BRANCH_HIDDEN = [
   [8, 0]      // 亥 壬甲
 ];
 
-/* 한국 표준시 변동 이력 (tzdata Asia/Seoul, 1900~2100) [y,m,d,h,mi, utcOffsetMinutes] */
-const KOREA_UTC_OFFSETS = [
+/* 한국 표준시 변동 이력 — 서머타임 제외 (tzdata Asia/Seoul, 1900~2100) [y,m,d,h,mi, utcOffsetMinutes]
+ *  - 서머타임(−60분)은 이 표에 넣지 않고 koreaDst.ts의 공식 기간 테이블(KOREA_DST_PERIODS)로
+ *    판별해 별도로 적용한다. (참고: 1955~1960년 서머타임은 당시 표준시 +8:30 위에 +60분이 더해진 +9:30)
+ *  - 주: 1954-03-21~1961-08-09 표준시 동경 127.5°(UTC+8:30) 보정은 서머타임 작업 범위 밖이지만
+ *        기존 동작을 그대로 유지한다. */
+const KOREA_STANDARD_UTC_OFFSETS = [
   [1900, 1, 1, 0, 0, 507],
   [1908, 4, 1, 0, 2, 510],
   [1912, 1, 1, 0, 30, 540],
-  [1948, 6, 1, 1, 0, 600],
-  [1948, 9, 13, 0, 0, 540],
-  [1949, 4, 3, 1, 0, 600],
-  [1949, 9, 11, 0, 0, 540],
-  [1950, 4, 1, 1, 0, 600],
-  [1950, 9, 10, 0, 0, 540],
-  [1951, 5, 6, 1, 0, 600],
-  [1951, 9, 9, 0, 0, 540],
   [1954, 3, 21, 0, 0, 510],
-  [1955, 5, 5, 1, 0, 570],
-  [1955, 9, 9, 0, 0, 510],
-  [1956, 5, 20, 1, 0, 570],
-  [1956, 9, 30, 0, 0, 510],
-  [1957, 5, 5, 1, 0, 570],
-  [1957, 9, 22, 0, 0, 510],
-  [1958, 5, 4, 1, 0, 570],
-  [1958, 9, 21, 0, 0, 510],
-  [1959, 5, 3, 1, 0, 570],
-  [1959, 9, 20, 0, 0, 510],
-  [1960, 5, 1, 1, 0, 570],
-  [1960, 9, 18, 0, 0, 510],
-  [1961, 8, 10, 0, 30, 540],
-  [1987, 5, 10, 3, 0, 600],
-  [1987, 10, 11, 3, 0, 540],
-  [1988, 5, 8, 3, 0, 600],
-  [1988, 10, 9, 3, 0, 540]
+  [1961, 8, 10, 0, 30, 540]
 ];
 
 export class SajuInputError extends Error {
@@ -291,15 +274,22 @@ function partsFromMs(ms) {
 function fmtDate(p) { return p.y + "-" + pad2(p.m) + "-" + pad2(p.d); }
 function fmtDateTime(p) { return fmtDate(p) + "T" + pad2(p.hh) + ":" + pad2(p.mi) + ":00+09:00"; }
 
-export function koreaUtcOffsetMinute(y, m, d, hh, mi) {
+function koreaStandardUtcOffsetMinute(y, m, d, hh, mi) {
   const t = Date.UTC(y, m - 1, d, hh, mi);
   let off = 540;
-  for (let i = 0; i < KOREA_UTC_OFFSETS.length; i++) {
-    const r = KOREA_UTC_OFFSETS[i];
+  for (let i = 0; i < KOREA_STANDARD_UTC_OFFSETS.length; i++) {
+    const r = KOREA_STANDARD_UTC_OFFSETS[i];
     if (Date.UTC(r[0], r[1] - 1, r[2], r[3], r[4]) <= t) off = r[5];
     else break;
   }
   return off;
+}
+
+/** 해당 벽시계 시각의 실제 UTC 오프셋(분) — 표준시 + 서머타임(+60분) 포함 */
+export function koreaUtcOffsetMinute(y, m, d, hh, mi) {
+  const std = koreaStandardUtcOffsetMinute(y, m, d, hh, mi);
+  const dst = getKoreaDstInfo("SOLAR", y, m, d, hh, mi, false);
+  return std + (dst.applied ? 60 : 0);
 }
 
 export function validateSajuInput(input) {
@@ -384,12 +374,27 @@ export function calculateManseryeok(input) {
   const yajasiMode = input.yajasiMode === "KEEP_DAY" ? "KEEP_DAY" : "NEXT_DAY";
   const warnings = [];
 
-  /* 2) 벽시계 → 절대 시각(UTC). 출생 당시 한국 표준시 오프셋을 적용 */
-  const offsetMin = koreaUtcOffsetMinute(sy, sm, sd, hourIn, minuteIn);
+  /* 2) 벽시계 → 절대 시각(UTC). 출생 당시 한국 표준시 + 과거 서머타임(−60분)을 적용 */
+  const stdOffsetMin = koreaStandardUtcOffsetMinute(sy, sm, sd, hourIn, minuteIn);
+  const dstInfo = getKoreaDstInfo(calendarType, input.year, input.month, input.day, hourIn, minuteIn, isTimeUnknown, Boolean(input.isLeapMonth));
+  // 시각을 아는 출생자만 서머타임 −60분을 실제 계산에 반영한다(시각 미상은 날짜 기준 안내만).
+  const dstApplied = !isTimeUnknown && dstInfo.applied;
+  const dstOffsetMinutes = dstApplied ? dstInfo.offsetMinutes : 0; // 서머타임은 −60분
+  const offsetMin = stdOffsetMin + (dstApplied ? 60 : 0); // 당시 시계가 앞당겨진 만큼 UTC 오프셋이 +60분
   const utcMs = Date.UTC(sy, sm - 1, sd, hourIn, minuteIn) - offsetMin * 60000;
   const kstStd = partsFromMs(utcMs + 540 * 60000); // 표준시(+9) 기준 벽시계
-  if (offsetMin !== 540) {
-    warnings.push("출생 당시 한국 표준시가 지금과 달라 시각을 보정했어요(당시 UTC" + (offsetMin >= 0 ? "+" : "-") + (Math.floor(Math.abs(offsetMin) / 60)) + ":" + pad2(Math.abs(offsetMin) % 60) + ").");
+  if (dstApplied) {
+    warnings.push("출생 당시 한국 서머타임(일광절약시간제) 시행 기간이어서 −60분 보정을 적용했어요.");
+    if (dstInfo.inOverlapHour) {
+      warnings.push("서머타임이 끝나는 날 두 번 지나간 시각대(전환 직전 1시간)예요. 먼저 지나간 서머타임 시각으로 보정했어요.");
+    }
+  } else if (!isTimeUnknown && dstInfo.inTransitionGap) {
+    warnings.push("출생 시각이 서머타임 시작으로 사라진 시간대에 해당해요. 시계를 당기기 전 시각이라면 실제로는 1시간 뒤 시각이에요.");
+  } else if (isTimeUnknown && dstInfo.inPeriod) {
+    warnings.push("출생 날짜가 과거 서머타임 시행 기간에 해당해요. 태어난 시각을 입력하면 −60분 보정을 함께 적용해 드려요.");
+  }
+  if (stdOffsetMin !== 540) {
+    warnings.push("출생 당시 한국 표준시가 지금과 달라 시각을 보정했어요(당시 UTC" + (stdOffsetMin >= 0 ? "+" : "-") + (Math.floor(Math.abs(stdOffsetMin) / 60)) + ":" + pad2(Math.abs(stdOffsetMin) % 60) + ").");
   }
 
   /* 3) 절기 판정: 절대 시각(jdTT) 기준 */
@@ -535,6 +540,14 @@ export function calculateManseryeok(input) {
 
   return {
     engineVersion: ENGINE_VERSION,
+    dstApplied: dstApplied,
+    dstOffsetMinutes: dstOffsetMinutes,
+    dstPeriodLabel: dstApplied && dstInfo.period ? formatKoreaDstPeriodLabel(dstInfo.period) : null,
+    dstPeriod: dstInfo.period
+      ? { year: dstInfo.period.year, startDate: dstInfo.period.startDate, endDate: dstInfo.period.endDate }
+      : null,
+    dstInPeriod: Boolean(dstInfo.inPeriod),
+    dstBoundary: Boolean(dstInfo.boundary),
     inputNormalized: {
       gender: gender,
       calendarType: calendarType,

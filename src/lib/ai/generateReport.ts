@@ -1,9 +1,15 @@
 // src/lib/ai/generateReport.ts
+import { ThinkingLevel, type GenerateContentConfig } from "@google/genai";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import type { SajuResult } from "@/lib/saju/manseryeok";
 import type { ProductCode } from "@/lib/saju/validation";
 import type { Locale } from "@/lib/i18n/config";
-import { getGenAI, getReportModel, isAiConfigured } from "./gemini";
+import {
+  getFallbackReportModel,
+  getGenAI,
+  getReportModel,
+  isAiConfigured,
+} from "./gemini";
 import { getPortoneClient } from "@/lib/portone/client";
 import { normalizeLocale } from "@/lib/i18n/config";
 import {
@@ -29,6 +35,208 @@ const ATTEMPT_TIMEOUT_MS = 150_000;
 const PART_MAX_ATTEMPTS = 2;
 const MAX_ATTEMPTS_PER_RUN = 1;
 const MAX_TOTAL_ATTEMPTS = 6;
+
+/**
+ * Gemini API 일시적 과부하(503 UNAVAILABLE / 429 RESOURCE_EXHAUSTED) 대응:
+ * - 기본 모델 재시도 전 대기: 2.5초 + 0~1.5초 지터
+ * - 재시도에도 계속 과부하면 GEMINI_FALLBACK_MODEL(기본 gemini-3.5-flash-lite)로 폴백
+ */
+export const CAPACITY_RETRY_BASE_MS = 2_500;
+export const CAPACITY_RETRY_JITTER_MS = 1_500;
+const CAPACITY_STATUS_CODES = new Set([429, 503]);
+const CAPACITY_TEXT_PATTERN =
+  /(UNAVAILABLE|RESOURCE[\s_]?EXHAUSTED|OVERLOADED|HIGH\s+DEMAND|SERVICE\s+UNAVAILABLE|TEMPORARILY\s+UNAVAILABLE|TRY\s+AGAIN\s+LATER)/i;
+const CAPACITY_JSON_CODE_PATTERN = /["']?(?:code|status)["']?\s*[:=]\s*["']?(?:429|503)\b/i;
+
+/**
+ * "지금 잠깐 몰려서 안 됨" 성격의 오류인지 판별한다.
+ * GoogleGenAI ApiError(status: 503, message: '{"error":{"code":503,"status":"UNAVAILABLE",...}}')나
+ * 일반 Error 메시지에 같은 문구가 들어온 경우 모두 감지한다.
+ */
+export function isCapacityError(err: unknown): boolean {
+  if (!err) return false;
+  const seen = new Set<unknown>();
+  const texts: string[] = [];
+  const statuses: number[] = [];
+
+  const inspect = (value: unknown, depth: number) => {
+    if (value === null || value === undefined || depth > 4) return;
+    if (typeof value === "string") {
+      texts.push(value);
+      return;
+    }
+    if (typeof value === "number") {
+      statuses.push(value);
+      return;
+    }
+    if (typeof value !== "object" || seen.has(value)) return;
+    seen.add(value);
+    const obj = value as Record<string, unknown>;
+    for (const key of ["status", "code"] as const) {
+      const v = obj[key];
+      if (typeof v === "number") statuses.push(v);
+      else if (typeof v === "string") texts.push(v);
+    }
+    for (const key of ["message", "name"] as const) {
+      const v = obj[key];
+      if (typeof v === "string") texts.push(v);
+    }
+    if (typeof obj.error === "string") texts.push(obj.error);
+    else if (obj.error && typeof obj.error === "object") inspect(obj.error, depth + 1);
+    if (obj.cause !== undefined) inspect(obj.cause, depth + 1);
+  };
+  inspect(err, 0);
+
+  if (statuses.some((s) => CAPACITY_STATUS_CODES.has(s))) return true;
+  const joined = texts.join(" ");
+  return CAPACITY_TEXT_PATTERN.test(joined) || CAPACITY_JSON_CODE_PATTERN.test(joined);
+}
+
+export interface PartAttemptArgs {
+  model: string;
+  /** 기본 모델 호출에만 true. 예비(폴백) 모델은 thinkingConfig 없이 호출한다. */
+  useThinkingConfig: boolean;
+  /** 이전 시도에서 스키마/파싱 오류가 났을 때 되돌려 주는 안내 */
+  retryNote?: string;
+}
+
+export interface GeneratePartResilienceOptions {
+  orderId: string;
+  partKey: string;
+  primaryModel: string;
+  /** 빈 문자열이거나 primary와 같으면 폴백하지 않는다 */
+  fallbackModel: string;
+  /** 주어진 모델로 한 번 생성·검증을 시도한다 */
+  runAttempt: (args: PartAttemptArgs) => Promise<Record<string, unknown>>;
+  sleep?: (ms: number) => Promise<void>;
+  random?: () => number;
+  logger?: Pick<Console, "log" | "warn" | "error">;
+  primaryMaxAttempts?: number;
+  fallbackMaxAttempts?: number;
+}
+
+export interface GeneratePartOutcome {
+  validated: Record<string, unknown>;
+  model: string;
+  fallbackUsed: boolean;
+  primaryAttempts: number;
+  fallbackAttempts: number;
+}
+
+/**
+ * 파트 하나를 생성하되, 503/429 등 일시적 용량 오류에는 backoff 재시도 →
+ * 그래도 실패하면 예비 모델로 자동 폴백한다. (다른 파트는 건드리지 않는다)
+ */
+export async function generatePartWithResilience(
+  opts: GeneratePartResilienceOptions
+): Promise<GeneratePartOutcome> {
+  const sleepFn = opts.sleep ?? sleep;
+  const randomFn = opts.random ?? Math.random;
+  const log = opts.logger ?? console;
+  const primaryMax = opts.primaryMaxAttempts ?? PART_MAX_ATTEMPTS;
+  const fallbackMax = opts.fallbackMaxAttempts ?? 2;
+  const { orderId, partKey, primaryModel } = opts;
+  const fallbackModel =
+    opts.fallbackModel && opts.fallbackModel !== primaryModel ? opts.fallbackModel : "";
+
+  let retryNote: string | undefined;
+  let primaryAttempts = 0;
+  let lastErr = "Unknown AI error";
+  let lastWasCapacity = false;
+
+  for (let attempt = 1; attempt <= primaryMax; attempt++) {
+    primaryAttempts = attempt;
+    const startedAt = Date.now();
+    try {
+      const validated = await opts.runAttempt({
+        model: primaryModel,
+        useThinkingConfig: true,
+        retryNote,
+      });
+      log.log(
+        `[generateReport] order=${orderId} part=${partKey} model=${primaryModel} attempt=${attempt} ok in ${Date.now() - startedAt}ms`
+      );
+      return {
+        validated,
+        model: primaryModel,
+        fallbackUsed: false,
+        primaryAttempts,
+        fallbackAttempts: 0,
+      };
+    } catch (err) {
+      lastErr = err instanceof Error ? err.message : String(err);
+      lastWasCapacity = isCapacityError(err);
+      log.error(
+        `[generateReport] order=${orderId} part=${partKey} model=${primaryModel} attempt=${attempt} failed after ${Date.now() - startedAt}ms${lastWasCapacity ? " (capacity/overload)" : ""}:`,
+        lastErr.slice(0, 500)
+      );
+      if (attempt >= primaryMax) break;
+      if (lastWasCapacity) {
+        // 용량 과부하는 프롬프트 문제가 아니므로 같은 프롬프트로 짧게 기다렸다 재시도
+        const delay = CAPACITY_RETRY_BASE_MS + Math.floor(randomFn() * CAPACITY_RETRY_JITTER_MS);
+        log.warn(
+          `[generateReport] order=${orderId} part=${partKey} model=${primaryModel} transient ${lastErr.slice(0, 120)} → retry in ${delay}ms`
+        );
+        await sleepFn(delay);
+      } else {
+        retryNote = lastErr.slice(0, 800);
+        await sleepFn(attempt * 1_000);
+      }
+    }
+  }
+
+  // 예비 모델 폴백은 "기본 모델이 계속 과부하"인 경우에만 수행
+  if (!lastWasCapacity || !fallbackModel) {
+    throw new Error(lastErr);
+  }
+
+  log.warn(
+    `[generateReport] order=${orderId} part=${partKey} primary model=${primaryModel} still unavailable after ${primaryAttempts} attempt(s) → fallback to ${fallbackModel} (thinkingConfig omitted)`
+  );
+
+  let fallbackAttempts = 0;
+  let fallbackRetryNote: string | undefined;
+  for (let attempt = 1; attempt <= fallbackMax; attempt++) {
+    fallbackAttempts = attempt;
+    const startedAt = Date.now();
+    try {
+      const validated = await opts.runAttempt({
+        model: fallbackModel,
+        useThinkingConfig: false,
+        retryNote: fallbackRetryNote,
+      });
+      log.warn(
+        `[generateReport] order=${orderId} part=${partKey} fallback model=${fallbackModel} attempt=${attempt} ok in ${Date.now() - startedAt}ms (primary ${primaryModel} unavailable)`
+      );
+      return {
+        validated,
+        model: fallbackModel,
+        fallbackUsed: true,
+        primaryAttempts,
+        fallbackAttempts,
+      };
+    } catch (err) {
+      lastErr = err instanceof Error ? err.message : String(err);
+      const capacity = isCapacityError(err);
+      log.error(
+        `[generateReport] order=${orderId} part=${partKey} fallback model=${fallbackModel} attempt=${attempt} failed after ${Date.now() - startedAt}ms${capacity ? " (capacity/overload)" : ""}:`,
+        lastErr.slice(0, 500)
+      );
+      if (attempt >= fallbackMax) break;
+      if (capacity) {
+        const delay = CAPACITY_RETRY_BASE_MS + Math.floor(randomFn() * CAPACITY_RETRY_JITTER_MS);
+        log.warn(
+          `[generateReport] order=${orderId} part=${partKey} fallback model=${fallbackModel} transient ${lastErr.slice(0, 120)} → retry in ${delay}ms`
+        );
+        await sleepFn(delay);
+      } else {
+        fallbackRetryNote = lastErr.slice(0, 800);
+        await sleepFn(attempt * 1_000);
+      }
+    }
+  }
+  throw new Error(lastErr);
+}
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -146,34 +354,33 @@ async function generateReportPart(
   const partSchema = getGeminiPartSchema(part, locale);
   const partZod = getReportPartZod(part, locale);
   const systemPrompt = buildSystemPrompt(locale);
-  const model = getReportModel();
-  let lastErr = "Unknown AI error";
+  const primaryModel = getReportModel();
+  const fallbackModel = getFallbackReportModel();
 
-  for (let attempt = 1; attempt <= PART_MAX_ATTEMPTS; attempt++) {
-    const startedAt = Date.now();
-    try {
-      const prompt = buildPartUserPrompt(
-        productCode,
-        part,
-        payload,
-        locale,
-        attempt === 1 ? undefined : lastErr.slice(0, 800)
-      );
-
-      const response = await withTimeout(
-        getGenAI().models.generateContent({
-          model,
-          contents: prompt,
-          config: {
+  const outcome = await generatePartWithResilience({
+    orderId,
+    partKey: part.key,
+    primaryModel,
+    fallbackModel,
+    runAttempt: async ({ model, useThinkingConfig, retryNote }) => {
+      const prompt = buildPartUserPrompt(productCode, part, payload, locale, retryNote);
+      // 기본 모델은 thinkingLevel LOW로 지연을 줄이고, 예비 모델은 thinkingConfig를 아예 보내지 않는다
+      // (gemini-3.5-flash-lite 등 thinkingLevel을 거부하는 모델에서도 안전하게 동작).
+      const config: GenerateContentConfig = useThinkingConfig
+        ? {
             systemInstruction: systemPrompt,
             responseMimeType: "application/json",
             responseSchema: partSchema,
-            thinkingConfig: {
-              // gemini-3.6-flash 기본값(MEDIUM)은 파트 B(12개월 메타)에서 지연되므로 LOW로 최적화
-              thinkingLevel: "LOW" as never,
-            },
-          },
-        }),
+            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          }
+        : {
+            systemInstruction: systemPrompt,
+            responseMimeType: "application/json",
+            responseSchema: partSchema,
+          };
+
+      const response = await withTimeout(
+        getGenAI().models.generateContent({ model, contents: prompt, config }),
         ATTEMPT_TIMEOUT_MS
       );
 
@@ -187,24 +394,11 @@ async function generateReportPart(
         throw new Error("AI 응답을 JSON으로 파싱하지 못했습니다.");
       }
 
-      const validated = partZod.parse(parsedJson) as Record<string, unknown>;
-      console.log(
-        `[generateReport] order=${orderId} part=${part.key} model=${model} attempt=${attempt} ok in ${Date.now() - startedAt}ms`
-      );
-      return validated;
-    } catch (err) {
-      lastErr = err instanceof Error ? err.message : String(err);
-      console.error(
-        `[generateReport] order=${orderId} part=${part.key} model=${model} attempt=${attempt} failed after ${Date.now() - startedAt}ms:`,
-        lastErr.slice(0, 500)
-      );
-      if (attempt < PART_MAX_ATTEMPTS) {
-        await sleep(attempt * 1_000);
-      }
-    }
-  }
+      return partZod.parse(parsedJson) as Record<string, unknown>;
+    },
+  });
 
-  throw new Error(lastErr);
+  return outcome.validated;
 }
 
 /** 파트별 결과를 하나의 리포트 JSON으로 합친다. sections는 EXPECTED_SECTION_IDS 순서로 정렬한다. */

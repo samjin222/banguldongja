@@ -140,3 +140,37 @@ export function formatMonth(month: number, locale: Locale): string {
   if (locale === "ja") return `${month}月`;
   return `${month}월`;
 }
+
+/** "YYYY-MM-DD" → 화면 언어 짧은 날짜 (ko "1987.5.10", en "May 10, 1987", ja "1987年5月10日") */
+export function formatDateShort(isoDate: string, locale: Locale): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  if (!y || !m || !d) return isoDate;
+  if (locale === "en") return `${MONTH_EN[m - 1] ?? m} ${d}, ${y}`;
+  if (locale === "ja") return `${y}年${m}月${d}日`;
+  return `${y}.${m}.${d}`;
+}
+
+export interface DstPeriodDisplay {
+  year: number;
+  startDate: string;
+  endDate: string;
+}
+
+/** 서머타임 기간 표기 (ko "1987년 서머타임 (1987.5.10 ~ 10.11)", en "1987 daylight saving (May 10 – Oct 11, 1987)", ja "1987年サマータイム（5月10日〜10月11日）") */
+export function formatDstPeriodShort(period: DstPeriodDisplay, locale: Locale): string {
+  if (locale === "en") {
+    const [sy, sm, sd] = period.startDate.split("-").map(Number);
+    const [ey, em, ed] = period.endDate.split("-").map(Number);
+    const start = `${MONTH_EN[sm - 1] ?? sm} ${sd}`;
+    const end = `${MONTH_EN[em - 1] ?? em} ${ed}, ${ey}`;
+    return `${period.year} daylight saving (${start} – ${end})`;
+  }
+  if (locale === "ja") {
+    const [, sm, sd] = period.startDate.split("-").map(Number);
+    const [, em, ed] = period.endDate.split("-").map(Number);
+    return `${period.year}年サマータイム（${sm}月${sd}日〜${em}月${ed}日）`;
+  }
+  const [, sm, sd] = period.startDate.split("-").map(Number);
+  const [, em, ed] = period.endDate.split("-").map(Number);
+  return `${period.year}년 서머타임 (${period.year}.${sm}.${sd} ~ ${em}.${ed})`;
+}

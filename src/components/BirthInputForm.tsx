@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { CalendarType, Gender, SajuInput } from "@/lib/saju/manseryeok";
-import { TWELVE_BRANCH_TIME_OPTIONS } from "@/lib/saju/policy";
+import { TWELVE_BRANCH_TIME_OPTIONS, previewKoreaDst } from "@/lib/saju/policy";
+import type { KoreaDstMatch } from "@/lib/saju/koreaDst";
 import { useI18n } from "@/lib/i18n/I18nProvider";
+import { formatDstPeriodShort } from "@/lib/i18n/saju-terms";
 import type { Messages } from "@/lib/i18n/messages";
 
 type TimeInputMode = "EXACT" | "BRANCH" | "UNKNOWN";
@@ -108,6 +110,39 @@ export function toSajuInput(state: PersonFormState): {
   };
 }
 
+/** 입력 중인 생년월일시가 과거 한국 서머타임 기간에 해당하는지 미리 판별(폼 안내 배지용) */
+function computeDstPreview(state: PersonFormState): KoreaDstMatch | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(state.birthDate)) return null;
+  const [year, month, day] = state.birthDate.split("-").map(Number);
+  let hour: number | null = null;
+  let minute: number | null = null;
+  let isTimeUnknown = false;
+
+  if (state.timeMode === "UNKNOWN") {
+    isTimeUnknown = true;
+  } else if (state.timeMode === "BRANCH") {
+    const opt = TWELVE_BRANCH_TIME_OPTIONS.find((o) => o.code === state.branchCode);
+    if (!opt) return null;
+    hour = opt.hour;
+    minute = opt.minute;
+  } else {
+    if (!/^\d{2}:\d{2}$/.test(state.exactTime)) return null;
+    [hour, minute] = state.exactTime.split(":").map(Number);
+  }
+
+  const match = previewKoreaDst(
+    state.calendarType,
+    year,
+    month,
+    day,
+    hour,
+    minute,
+    isTimeUnknown,
+    state.isLeapMonth
+  );
+  return match.period ? match : null;
+}
+
 export function PersonBirthFields({
   title,
   value,
@@ -140,6 +175,22 @@ export function PersonBirthFields({
     : undefined;
   const patch = (partial: Partial<PersonFormState>) =>
     onChange({ ...value, ...partial });
+
+  const dstPreview = useMemo(() => computeDstPreview(value), [value]);
+  const dstPeriodText =
+    dstPreview?.period ? formatDstPeriodShort(dstPreview.period, locale) : "";
+  let dstNotice: string | null = null;
+  if (dstPreview?.period) {
+    if (dstPreview.dateOnly) {
+      dstNotice = dstPreview.inPeriod
+        ? format(t.form.dstDetectedUnknown, { period: dstPeriodText })
+        : null;
+    } else if (dstPreview.applied) {
+      dstNotice = format(t.form.dstDetected, { period: dstPeriodText });
+    } else if (dstPreview.boundary) {
+      dstNotice = format(t.form.dstDetectedBoundary, { period: dstPeriodText });
+    }
+  }
 
   return (
     <fieldset className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/90 p-5">
@@ -323,7 +374,21 @@ export function PersonBirthFields({
             )}
           </>
         )}
+
+        {dstNotice && (
+          <p className="rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-[11px] font-medium leading-5 text-amber-200">
+            {dstNotice}
+          </p>
+        )}
       </div>
+
+      {/* 신뢰 포인트: 과거 서머타임·진태양시 자동 보정 배지 */}
+      <p className="flex items-center gap-1.5 rounded-xl border border-amber-400/20 bg-slate-950/60 px-3 py-2 text-[11px] font-medium text-amber-200/90">
+        <span aria-hidden="true" className="text-amber-300">
+          ✓
+        </span>
+        <span>{t.form.dstTrustBadge}</span>
+      </p>
     </fieldset>
   );
 }

@@ -80,8 +80,28 @@ export interface MonthlyItem {
   branchTenGod: string;
 }
 
+export interface KoreaDstPeriodMeta {
+  year: number;
+  /** 서머타임 시작일 (YYYY-MM-DD) */
+  startDate: string;
+  /** 서머타임 종료일 (YYYY-MM-DD) */
+  endDate: string;
+}
+
 export interface SajuResult {
   engineVersion: string;
+  /** 한국 과거 서머타임(−60분) 자동 보정 적용 여부 (출생 시각을 아는 경우에만 true) */
+  dstApplied: boolean;
+  /** 적용된 서머타임 보정 분 (적용 시 -60, 미적용 시 0) */
+  dstOffsetMinutes: number;
+  /** 적용된 서머타임 기간 라벨 (예: "1987년 서머타임 (1987-05-10 ~ 1987-10-11)") */
+  dstPeriodLabel?: string | null;
+  /** 해당 서머타임 기간 메타 (기간 내 출생이 아니면 null) */
+  dstPeriod?: KoreaDstPeriodMeta | null;
+  /** 날짜가 서머타임 기간 안인지 (시각 미상이면 날짜 기준 포함 여부) */
+  dstInPeriod?: boolean;
+  /** 서머타임 전환일(경계일) 여부 */
+  dstBoundary?: boolean;
   inputNormalized: {
     gender: Gender;
     calendarType: CalendarType;
@@ -128,6 +148,7 @@ export class SajuInputError extends Error {
 
 export const ENGINE_VERSION: string;
 
+/** 해당 KST 벽시계 시각의 실제 UTC 오프셋(분) — 표준시 + 과거 서머타임(+60분) 포함 */
 export function calculateManseryeok(input: SajuInput): SajuResult;
 export function validateSajuInput(input: unknown): { calendarType: CalendarType; isTimeUnknown: boolean };
 export function koreaUtcOffsetMinute(y: number, m: number, d: number, hh: number, mi: number): number;

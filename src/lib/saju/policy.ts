@@ -1,16 +1,42 @@
-import type { SajuInput, YajasiMode } from "./manseryeok";
+import type { CalendarType, SajuInput, YajasiMode } from "./manseryeok";
+import {
+  getKoreaDstInfo,
+  KOREA_DST_OFFSET_MINUTES,
+  type KoreaDstMatch,
+} from "./koreaDst";
 
 /**
  * 방울동자 서비스 단일 만세력 정책 (UI 토글 노출 금지)
  * - 서울 경도(126.98°E) 기준 진태양시 보정 -32분
+ * - 한국 과거 서머타임(1948~1951·1955~1960·1987~1988) 자동 감지 → 추가 -60분 (진태양시와 합산 시 -92분)
+ *   ※ 서머타임 판별은 koreaDst.ts 공식 기간 테이블, 적용은 manseryeok.js 엔진이 수행
  * - 보정 시각 23:00(야자시)부터 다음 날 일주 적용(NEXT_DAY)
  */
 export const SAJU_POLICY = {
   solarCorrectionMinutes: -32,
+  dstAutoCorrection: true,
+  dstCorrectionMinutes: KOREA_DST_OFFSET_MINUTES,
   yajasiMode: "NEXT_DAY" as YajasiMode,
   targetYear: 2027,
   targetYears: [2027, 2028, 2029],
 } as const;
+
+/**
+ * 입력 폼에서 생년월일시를 입력하는 즉시 서머타임 해당 여부를 미리 확인한다(안내 배지용).
+ * 실제 계산·보정은 서버의 manseryeok.js 엔진이 같은 함수로 판별해 적용하므로 결과가 일치한다.
+ */
+export function previewKoreaDst(
+  calendarType: CalendarType,
+  year: number,
+  month: number,
+  day: number,
+  hour: number | null | undefined,
+  minute: number | null | undefined,
+  isTimeUnknown = false,
+  isLeapMonth = false
+): KoreaDstMatch {
+  return getKoreaDstInfo(calendarType, year, month, day, hour, minute, isTimeUnknown, isLeapMonth);
+}
 
 export function withSajuPolicy(input: SajuInput): SajuInput {
   return {

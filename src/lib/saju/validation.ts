@@ -27,6 +27,18 @@ export const SingleProductCodeSchema = z.enum([
   "BUNDLE_ALL",
 ]);
 
+/**
+ * 서머타임 자동 보정은 별도 입력 필드 없이 입력된 생년월일·시각만으로 판별한다(koreaDst.ts).
+ * - 시각을 아는 경우(hasKnownBirthTime=true)에만 −60분 보정을 계산에 반영한다.
+ * - '태어난 시 모름'(hour=null, isTimeUnknown=true)은 날짜 기준 해당 여부만 안내한다.
+ */
+export function hasKnownBirthTime(input: {
+  isTimeUnknown?: boolean | null;
+  hour?: number | null;
+}): boolean {
+  return !input.isTimeUnknown && input.hour !== null && input.hour !== undefined;
+}
+
 export const SajuInputZodSchema = z
   .object({
     gender: z.enum(["M", "F"], { error: "성별(gender)은 M 또는 F여야 해요." }),

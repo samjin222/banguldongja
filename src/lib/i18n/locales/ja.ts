@@ -48,6 +48,7 @@ export const ja: Messages = {
       trust1: "✓ 都度払い・即時決済",
       trust2: "✓ 購入後90日間は再閲覧可能",
       trust3: "✓ 会員登録不要",
+      trust4: "✓ 韓国の過去サマータイムを自動補正",
       imageAlt: "鈴と扇子を持ったかわいい小坊主のキャラクター・パンウルドンジャ",
     },
     preview: {
@@ -76,6 +77,12 @@ export const ja: Messages = {
       guidance:
         "{aiNotice} 無料要約は参考用です。詳しい鑑定は有料レポートでご確認いただけます。",
       ctaPaid: "この四柱で有料鑑定を見る（メニューを選ぶ）",
+      dstBadgeTitle: "🕰️ サマータイム自動補正を適用（−60分）",
+      dstBadgeBody:
+        "当時の実施期間の出生のため、標準時基準の時刻に自動補正しました。",
+      dstDateOnlyNote:
+        "出生日が過去のサマータイム実施期間に該当します。出生時刻を入力すると−60分補正もあわせて適用します。",
+      basisLine: "適用基準：真太陽時 −32分・夜子時翌日・サマータイム自動検知",
     },
     products: {
       heading: "パンウルドンジャの主要鑑定",
@@ -139,6 +146,12 @@ export const ja: Messages = {
     branchMode: "十二支の刻で選ぶ",
     exactNote:
       "※ 真太陽時（−32分）および過去の標準時・サマータイムはエンジンが自動で補正します。",
+    dstTrustBadge: "韓国の過去サマータイム・真太陽時（−32分）を自動補正",
+    dstDetected: "🕰️ {period}の出生 — −60分を自動補正予定",
+    dstDetectedBoundary:
+      "🕰️ {period} 切替日（境界日）— 出生時刻により−60分補正が変わります",
+    dstDetectedUnknown:
+      "🕰️ {period}期間内の出生（日付基準）— 時刻を入力すると−60分補正を適用",
     branchPlaceholder: "時間帯を選んでください",
     branchOption: "{label}（{range}）",
     midnightConfirm: "{notice} 入力した日付（{date}）が正しいことを確認しました。",
@@ -327,6 +340,10 @@ export const ja: Messages = {
     notFound: "照会リンクが見つかりません。注文番号をもう一度ご確認ください。",
     support: "サポート：{phone} / {email}",
     pending: "準備中",
+    dstBadgeTitle: "🕰️ サマータイム自動補正を適用（−60分）",
+    dstBadgeBody: "当時の実施期間の出生のため、標準時基準の時刻に自動補正しました。",
+    dstPartnerPrefix: "お相手 · ",
+    basisLine: "適用基準：真太陽時 −32分・夜子時翌日・サマータイム自動検知",
   },
   legal: {
     terms: {
