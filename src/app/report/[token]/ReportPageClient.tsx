@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import VideoLoadingOverlay from "@/components/VideoLoadingOverlay";
 import { BIZ_INFO, actualOrUndefined } from "@/lib/config/bizInfo";
@@ -51,10 +52,11 @@ function resolveDstPeriod(saju: SajuResult | null): DstPeriodDisplay | null {
   return info.applied && info.period ? info.period : null;
 }
 
+// 화면(다크 테마)용 Tailwind 클래스 + 인쇄 전용 라이트 팔레트 클래스(globals.css @media print)
 const TAG_STYLE: Record<string, string> = {
-  BEST: "bg-emerald-500/20 text-emerald-300",
-  CAUTION: "bg-rose-500/20 text-rose-300",
-  NORMAL: "bg-slate-700/70 text-slate-300",
+  BEST: "bg-emerald-500/20 text-emerald-300 print-badge print-badge-best",
+  CAUTION: "bg-rose-500/20 text-rose-300 print-badge print-badge-caution",
+  NORMAL: "bg-slate-700/70 text-slate-300 print-badge print-badge-normal",
 };
 
 /** 숫자 천 단위 구분 (화면 언어 기준) */
@@ -313,16 +315,22 @@ export default function ReportPageClient({ token }: { token: string }) {
   return (
     <main className="print-sheet mx-auto min-h-dvh max-w-md bg-slate-950 px-5 pb-16 pt-6 text-slate-100">
       {/* AI 기본법(2026-01-22 시행) 고지 — 결과 화면 상단 필수 노출 */}
-      <p className="mb-3 rounded-xl border border-slate-700/80 bg-slate-900 px-3 py-2 text-center text-[11px] text-slate-300">
+      <p className="print-notice mb-3 rounded-xl border border-slate-700/80 bg-slate-900 px-3 py-2 text-center text-[11px] text-slate-300">
         {t.common.aiNotice} {t.report.aiNoticeSuffix}
       </p>
 
-      {/* 상단 PDF 저장 · 인쇄 버튼 (인쇄 시 숨김) */}
-      <div className="print-hide mb-4 flex justify-end">
+      {/* 상단 처음으로 돌아가기 · PDF 저장/인쇄 버튼 (인쇄 시 숨김) */}
+      <div className="print-hide mb-4 flex flex-wrap items-center justify-end gap-2">
+        <Link
+          href="/"
+          className="print:hidden inline-flex items-center gap-1.5 rounded-xl border border-slate-600/80 bg-slate-800/80 px-4 py-2 text-xs font-bold text-slate-200 transition hover:bg-slate-700/80 active:scale-[0.98]"
+        >
+          {t.report.backToHome}
+        </Link>
         <button
           type="button"
           onClick={handlePrint}
-          className="rounded-xl border border-amber-400/40 bg-amber-500/15 px-4 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25 active:scale-[0.98]"
+          className="whitespace-nowrap rounded-xl border border-amber-400/40 bg-amber-500/15 px-4 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25 active:scale-[0.98]"
         >
           {t.report.pdfSave}
         </button>
@@ -330,15 +338,15 @@ export default function ReportPageClient({ token }: { token: string }) {
 
       {/* 서머타임 해당 출생자: 리포트 상단 강조 배지 */}
       {(meDstPeriod || partnerDstPeriod) && (
-        <div className="mb-4 rounded-2xl border border-amber-400/50 bg-gradient-to-r from-amber-500/20 via-amber-400/10 to-transparent px-4 py-3.5">
+        <div className="print-dst print-keep mb-4 rounded-2xl border border-amber-400/50 bg-gradient-to-r from-amber-500/20 via-amber-400/10 to-transparent px-4 py-3.5">
           {meDstPeriod && (
             <>
-              <p className="text-sm font-bold leading-5 text-amber-200">
+              <p className="print-dst-title text-sm font-bold leading-5 text-amber-200">
                 {t.report.dstBadgeTitle}
               </p>
-              <p className="mt-1 text-[11px] leading-5 text-amber-100/85">
+              <p className="print-dst-body mt-1 text-[11px] leading-5 text-amber-100/85">
                 {t.report.dstBadgeBody}{" "}
-                <span className="font-semibold text-amber-200/90">
+                <span className="print-dst-date font-semibold text-amber-200/90">
                   {formatDstPeriodShort(meDstPeriod, locale)}
                 </span>
               </p>
@@ -346,7 +354,7 @@ export default function ReportPageClient({ token }: { token: string }) {
           )}
           {partnerDstPeriod && (
             <p
-              className={`text-xs font-semibold leading-5 text-amber-200 ${
+              className={`print-dst-partner text-xs font-semibold leading-5 text-amber-200 ${
                 meDstPeriod ? "mt-2 border-t border-amber-400/20 pt-2" : ""
               }`}
             >
@@ -358,31 +366,31 @@ export default function ReportPageClient({ token }: { token: string }) {
       )}
 
       <header className="mb-6 rounded-3xl border border-amber-500/30 bg-slate-900 p-6">
-        <span className="inline-block rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-300">
+        <span className="print-chip-product inline-block rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-300">
           {productTitle}
         </span>
-        <h1 className="mt-3 text-xl font-bold leading-snug text-white">
+        <h1 className="print-headline mt-3 text-xl font-bold leading-snug text-white">
           {report.summaryHeadline}
         </h1>
         <div className="mt-4 flex flex-wrap gap-2">
           {report.keywords.map((kw) => (
             <span
               key={kw}
-              className="rounded-lg bg-slate-800 px-2.5 py-1 text-xs text-amber-200"
+              className="print-chip-hash rounded-lg bg-slate-800 px-2.5 py-1 text-xs text-amber-200"
             >
               #{kw}
             </span>
           ))}
         </div>
-        <p className="mt-4 inline-block rounded-lg bg-slate-800/80 px-2.5 py-1 text-[11px] font-medium text-slate-400">
+        <p className="print-chip-stat mt-4 inline-block rounded-lg bg-slate-800/80 px-2.5 py-1 text-[11px] font-medium text-slate-400">
           {format(t.report.statsLine, {
             chars: formatCharCount(totalChars, locale),
             minutes: readingMinutes,
           })}
         </p>
         {/* 사주 계산 기준 한 줄 신뢰 표시 (모든 출생자 공통) */}
-        <p className="mt-2 flex items-start gap-1 text-[10px] leading-4 text-slate-500">
-          <span aria-hidden="true" className="text-amber-400/70">
+        <p className="print-basis mt-2 flex items-start gap-1 text-[10px] leading-4 text-slate-500">
+          <span aria-hidden="true" className="print-basis-check text-amber-400/70">
             ✓
           </span>
           <span>{t.report.basisLine}</span>
@@ -391,14 +399,14 @@ export default function ReportPageClient({ token }: { token: string }) {
 
       {/* 궁합 종합 점수 */}
       {report.compatibilityMeta && (
-        <section className="mb-5 rounded-2xl border border-rose-400/25 bg-slate-900/90 p-5">
+        <section className="print-keep mb-5 rounded-2xl border border-rose-400/25 bg-slate-900/90 p-5">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-bold text-rose-200">
+            <p className="print-rose-title text-sm font-bold text-rose-200">
               {report.compatibilityMeta.relationshipType}
             </p>
-            <p className="text-2xl font-black text-amber-300">
+            <p className="print-score text-2xl font-black text-amber-300">
               {report.compatibilityMeta.totalScore}
-              <span className="text-xs font-medium text-slate-400"> / 100</span>
+              <span className="print-score-unit text-xs font-medium text-slate-400"> / 100</span>
             </p>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
@@ -410,9 +418,9 @@ export default function ReportPageClient({ token }: { token: string }) {
                 [t.report.compatLongevity, report.compatibilityMeta.chemistryScores.longevity],
               ] as const
             ).map(([label, score]) => (
-              <div key={label} className="rounded-xl bg-slate-950/70 p-2.5">
-                <p className="text-slate-400">{label}</p>
-                <p className="mt-0.5 font-bold text-white">
+              <div key={label} className="print-soft-card rounded-xl bg-slate-950/70 p-2.5">
+                <p className="print-label text-slate-400">{label}</p>
+                <p className="print-value mt-0.5 font-bold text-white">
                   {format(t.report.scoreUnit, { score })}
                 </p>
               </div>
@@ -424,20 +432,20 @@ export default function ReportPageClient({ token }: { token: string }) {
       {/* 2027 신년운 월별 흐름 */}
       {report.newYearMeta && (
         <section className="mb-5 rounded-2xl border border-amber-500/25 bg-slate-900/90 p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-bold text-amber-200">
+          <div className="print-keep-next flex items-center justify-between">
+            <p className="print-amber-title text-sm font-bold text-amber-200">
               {format(t.report.newYearTitle, { theme: report.newYearMeta.yearTheme })}
             </p>
-            <p className="text-2xl font-black text-amber-300">
+            <p className="print-score text-2xl font-black text-amber-300">
               {report.newYearMeta.yearScore}
-              <span className="text-xs font-medium text-slate-400"> / 100</span>
+              <span className="print-score-unit text-xs font-medium text-slate-400"> / 100</span>
             </p>
           </div>
           <ul className="mt-4 space-y-2">
             {report.newYearMeta.monthlyFortunes.map((m) => (
-              <li key={m.month} className="rounded-xl bg-slate-950/70 p-3">
+              <li key={m.month} className="print-month rounded-xl bg-slate-950/70 p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-white">
+                  <span className="print-value text-xs font-bold text-white">
                     {formatMonth(m.month, locale)}
                   </span>
                   <span className="flex items-center gap-2">
@@ -448,12 +456,12 @@ export default function ReportPageClient({ token }: { token: string }) {
                     >
                       {t.report.tags[m.tag] ?? m.tag}
                     </span>
-                    <span className="text-xs font-semibold text-amber-200">
+                    <span className="print-score text-xs font-semibold text-amber-200">
                       {format(t.report.scoreUnit, { score: m.score })}
                     </span>
                   </span>
                 </div>
-                <p className="mt-1.5 text-[12px] leading-5 text-slate-300">{m.summary}</p>
+                <p className="print-body mt-1.5 text-[12px] leading-5 text-slate-300">{m.summary}</p>
               </li>
             ))}
           </ul>
@@ -462,22 +470,22 @@ export default function ReportPageClient({ token }: { token: string }) {
 
       {/* 재물운 3개년 흐름 */}
       {report.wealthMeta && (
-        <section className="mb-5 rounded-2xl border border-emerald-400/25 bg-slate-900/90 p-5">
+        <section className="print-keep mb-5 rounded-2xl border border-emerald-400/25 bg-slate-900/90 p-5">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-bold text-emerald-200">
+            <p className="print-emerald-title text-sm font-bold text-emerald-200">
               {report.wealthMeta.wealthType}
             </p>
-            <p className="text-2xl font-black text-amber-300">
+            <p className="print-score text-2xl font-black text-amber-300">
               {report.wealthMeta.wealthScore}
-              <span className="text-xs font-medium text-slate-400"> / 100</span>
+              <span className="print-score-unit text-xs font-medium text-slate-400"> / 100</span>
             </p>
           </div>
           <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
             {report.wealthMeta.threeYearTrend.map((tr) => (
-              <div key={tr.year} className="rounded-xl bg-slate-950/70 p-3">
-                <p className="text-slate-400">{format(t.report.yearLabel, { year: tr.year })}</p>
-                <p className="mt-1 text-lg font-bold text-amber-200">{tr.score}</p>
-                <p className="mt-0.5 text-[11px] text-slate-300">{tr.keyword}</p>
+              <div key={tr.year} className="print-soft-card rounded-xl bg-slate-950/70 p-3">
+                <p className="print-label text-slate-400">{format(t.report.yearLabel, { year: tr.year })}</p>
+                <p className="print-score mt-1 text-lg font-bold text-amber-200">{tr.score}</p>
+                <p className="print-body mt-0.5 text-[11px] text-slate-300">{tr.keyword}</p>
               </div>
             ))}
           </div>
@@ -494,20 +502,20 @@ export default function ReportPageClient({ token }: { token: string }) {
               <p className="text-xs font-bold text-amber-400 print-accent">
                 PART 0{idx + 1}
               </p>
-              <span className="text-[10px] font-medium text-slate-500 print-accent">
+              <span className="print-chars text-[10px] font-medium text-slate-500">
                 {format(t.report.sectionChars, {
                   chars: formatCharCount(sec.content.length, locale),
                 })}
               </span>
             </div>
-            <h2 className="mt-1 text-lg font-bold text-white">{sec.title}</h2>
-            <p className="mt-2 rounded-xl bg-amber-500/10 px-3.5 py-2.5 text-sm font-medium text-amber-200">
+            <h2 className="print-headline mt-1 text-lg font-bold text-white">{sec.title}</h2>
+            <p className="print-highlight mt-2 rounded-xl bg-amber-500/10 px-3.5 py-2.5 text-sm font-medium text-amber-200">
               {sec.highlight}
             </p>
-            <p className="mt-4 whitespace-pre-line text-sm leading-7 text-slate-200">
+            <p className="print-content mt-4 whitespace-pre-line text-sm leading-7 text-slate-200">
               {sec.content}
             </p>
-            <div className="mt-4 border-t border-slate-800 pt-3 text-xs text-emerald-300">
+            <div className="print-tip mt-4 border-t border-slate-800 pt-3 text-xs text-emerald-300">
               <span className="font-bold">{t.report.actionTipLabel}</span> {sec.actionTip}
             </div>
           </article>
@@ -515,30 +523,36 @@ export default function ReportPageClient({ token }: { token: string }) {
       </section>
 
       {/* 개운 가이드 */}
-      <section className="mt-6 rounded-2xl border border-slate-800 bg-slate-900 p-5">
-        <h3 className="text-base font-bold text-amber-300">{t.report.luckyHeading}</h3>
+      <section className="print-keep mt-6 rounded-2xl border border-slate-800 bg-slate-900 p-5">
+        <h3 className="print-amber-title text-base font-bold text-amber-300">{t.report.luckyHeading}</h3>
         <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
-          <div className="rounded-xl bg-slate-800/70 p-3">
-            <dt className="text-xs text-slate-400">{t.report.luckyColor}</dt>
-            <dd className="mt-1 font-semibold">{report.luckyGuide.color}</dd>
+          <div className="print-soft-card rounded-xl bg-slate-800/70 p-3">
+            <dt className="print-label text-xs text-slate-400">{t.report.luckyColor}</dt>
+            <dd className="print-value mt-1 font-semibold">{report.luckyGuide.color}</dd>
           </div>
-          <div className="rounded-xl bg-slate-800/70 p-3">
-            <dt className="text-xs text-slate-400">{t.report.luckyDirection}</dt>
-            <dd className="mt-1 font-semibold">{report.luckyGuide.direction}</dd>
+          <div className="print-soft-card rounded-xl bg-slate-800/70 p-3">
+            <dt className="print-label text-xs text-slate-400">{t.report.luckyDirection}</dt>
+            <dd className="print-value mt-1 font-semibold">{report.luckyGuide.direction}</dd>
           </div>
-          <div className="rounded-xl bg-slate-800/70 p-3">
-            <dt className="text-xs text-slate-400">{t.report.luckyNumber}</dt>
-            <dd className="mt-1 font-semibold">{report.luckyGuide.number}</dd>
+          <div className="print-soft-card rounded-xl bg-slate-800/70 p-3">
+            <dt className="print-label text-xs text-slate-400">{t.report.luckyNumber}</dt>
+            <dd className="print-value mt-1 font-semibold">{report.luckyGuide.number}</dd>
           </div>
-          <div className="rounded-xl bg-slate-800/70 p-3">
-            <dt className="text-xs text-slate-400">{t.report.luckyHabit}</dt>
-            <dd className="mt-1 font-semibold">{report.luckyGuide.habit}</dd>
+          <div className="print-soft-card rounded-xl bg-slate-800/70 p-3">
+            <dt className="print-label text-xs text-slate-400">{t.report.luckyHabit}</dt>
+            <dd className="print-value mt-1 font-semibold">{report.luckyGuide.habit}</dd>
           </div>
         </dl>
       </section>
 
-      {/* 하단 PDF 저장 · 인쇄 버튼 (인쇄 시 숨김) */}
-      <div className="print-hide mt-6">
+      {/* 하단 처음으로 돌아가기 · PDF 저장/인쇄 버튼 (인쇄 시 숨김) */}
+      <div className="print-hide mt-6 flex flex-col gap-2">
+        <Link
+          href="/"
+          className="print:hidden block w-full rounded-xl border border-slate-600/80 bg-slate-800/80 py-3.5 text-center text-sm font-bold text-slate-200 transition hover:bg-slate-700/80 active:scale-[0.98]"
+        >
+          {t.report.backToHome}
+        </Link>
         <button
           type="button"
           onClick={handlePrint}
@@ -550,12 +564,12 @@ export default function ReportPageClient({ token }: { token: string }) {
 
       {/* 주문번호 · 다시보기 링크 · 마무리 인사 */}
       <footer className="mt-6 space-y-4 rounded-2xl bg-slate-900/70 p-5 text-center">
-        <p className="text-sm leading-6 text-slate-300">{report.closingMessage}</p>
+        <p className="print-body text-sm leading-6 text-slate-300">{report.closingMessage}</p>
 
         {data.paymentId && (
-          <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-            <p className="text-[11px] text-slate-400">{t.report.orderNoLabel}</p>
-            <p className="mt-1 break-all font-mono text-xs text-amber-200">{data.paymentId}</p>
+          <div className="print-order-box rounded-xl border border-slate-800 bg-slate-950/70 p-3">
+            <p className="print-label text-[11px] text-slate-400">{t.report.orderNoLabel}</p>
+            <p className="print-order-id mt-1 break-all font-mono text-xs text-amber-200">{data.paymentId}</p>
             <button
               type="button"
               onClick={() => handleCopy("order")}
@@ -574,7 +588,7 @@ export default function ReportPageClient({ token }: { token: string }) {
           {copied === "link" ? t.report.copiedLink : t.report.copyLink}
         </button>
 
-        <p className="text-[11px] leading-5 text-slate-500">
+        <p className="print-footnote text-[11px] leading-5 text-slate-500">
           {t.report.footerNote}
           <br />
           {t.common.aiNotice} {t.report.footerDisclaimer}

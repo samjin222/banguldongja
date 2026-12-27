@@ -308,6 +308,7 @@ export const ja: Messages = {
     tags: { BEST: "最高の月", CAUTION: "注意の月", NORMAL: "無難" },
     actionTipLabel: "パンウルドンジャの実践ヒント：",
     pdfSave: "📄 PDF保存 / 印刷",
+    backToHome: "← トップへ戻る",
     statsLine: "全文 約{chars}字・読了目安 約{minutes}分",
     sectionChars: "約{chars}字",
     luckyHeading: "あなただけの開運ガイド",

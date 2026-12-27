@@ -312,6 +312,7 @@ export const en: Messages = {
     tags: { BEST: "Best month", CAUTION: "Caution month", NORMAL: "Steady" },
     actionTipLabel: "Bangul Dongja tip:",
     pdfSave: "📄 Save as PDF / Print",
+    backToHome: "← Back to Home",
     statsLine: "About {chars} characters in total · ~{minutes} min read",
     sectionChars: "~{chars} chars",
     luckyHeading: "Your personal luck guide",

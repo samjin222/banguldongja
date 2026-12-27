@@ -306,6 +306,7 @@ export const ko = {
     tags: { BEST: "최고의 달", CAUTION: "주의할 달", NORMAL: "무난" },
     actionTipLabel: "방울동자 실천 팁:",
     pdfSave: "📄 PDF로 저장 / 인쇄",
+    backToHome: "← 처음으로 돌아가기",
     statsLine: "총 약 {chars}자 · 읽는 시간 약 {minutes}분",
     sectionChars: "약 {chars}자",
     luckyHeading: "나만의 개운 가이드",
