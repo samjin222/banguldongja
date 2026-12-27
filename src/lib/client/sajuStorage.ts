@@ -5,6 +5,7 @@
 // - 브라우저 저장소는 사생활 보호 모드 등에서 예외를 던질 수 있으므로 모두 try/catch 로 감싼다.
 // - 읽어 온 값은 항상 검증(parseSajuInput)해 형식이 깨진 데이터는 무시한다.
 import type { CalendarType, Gender, SajuInput } from "@/lib/saju/manseryeok";
+import { isBirthRegionCode, type BirthRegionCode } from "@/lib/saju/policy";
 
 export const SAJU_INPUT_STORAGE_KEY = "bangul_last_saju_input_v1";
 
@@ -18,6 +19,8 @@ export interface PersonFormDraft {
   exactTime: string;
   branchCode: string;
   confirmedMidnightDate: boolean;
+  /** v3.10: 출생지(지역 경도로 진태양시 보정). 비어 있으면 서울 기준 */
+  birthRegion?: BirthRegionCode;
 }
 
 export interface StorageLike {
@@ -46,6 +49,7 @@ export function serializeSajuInput(input: SajuInput): string {
     hour: input.isTimeUnknown ? null : (input.hour ?? null),
     minute: input.isTimeUnknown ? null : (input.minute ?? 0),
     isTimeUnknown: Boolean(input.isTimeUnknown),
+    ...(isBirthRegionCode(input.birthRegion) ? { birthRegion: input.birthRegion } : {}),
   };
   return JSON.stringify(clean);
 }
@@ -97,6 +101,7 @@ export function parseSajuInput(raw: string | null | undefined): SajuInput | null
     hour: timeUnknown ? null : hour,
     minute: timeUnknown ? null : minute,
     isTimeUnknown: timeUnknown,
+    ...(isBirthRegionCode(r.birthRegion) ? { birthRegion: r.birthRegion } : {}),
   };
 }
 
@@ -112,6 +117,7 @@ export function toPersonFormDraft(input: SajuInput): PersonFormDraft {
     exactTime: hasTime ? `${pad2(input.hour as number)}:${pad2(input.minute ?? 0)}` : "",
     branchCode: "",
     confirmedMidnightDate: false,
+    birthRegion: isBirthRegionCode(input.birthRegion) ? input.birthRegion : undefined,
   };
 }
 

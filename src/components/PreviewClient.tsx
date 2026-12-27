@@ -45,6 +45,9 @@ interface PreviewResponse {
   dstPeriod?: { year: number; startDate: string; endDate: string } | null;
   dstInPeriod?: boolean;
   dstBoundary?: boolean;
+  /** v3.10 출생지별 진태양시 보정 메타 */
+  solarCorrectionMinutes?: number;
+  birthRegion?: string | null;
   /** v3.6 구조화 풀이(성격·2027 흐름·강점/함정·실천 팁) 또는 구형(dayMasterTitle/summary/teaserHook) */
   preview: unknown;
   previewSource?: "AI" | "RULE";

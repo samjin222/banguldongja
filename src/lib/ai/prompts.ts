@@ -509,7 +509,7 @@ function buildDynamicFlagsNote(me: SajuResult, partner?: SajuResult): string {
   }
   if (me.dstApplied) {
     notes.push(
-      `[본인 서머타임 보정] 한국 서머타임(−60분) 자동 보정 적용됨 (${me.dstPeriodLabel ?? "한국 과거 서머타임 기간"}). 출생 당시 일광절약시간제 시행 기간이어서 1시간 앞당긴 시계 시각을 표준시 기준으로 환산한 뒤 진태양시(−32분)를 더해 사주를 계산했습니다. 첫 목차 등에 이 보정 사실을 한 번 자연스럽게 언급하되, 사주 원국(년·월·일·시주)을 다시 계산하거나 다른 시각을 추정하지 마세요.`
+      `[본인 서머타임 보정] 한국 서머타임(−60분) 자동 보정 적용됨 (${me.dstPeriodLabel ?? "한국 과거 서머타임 기간"}). 출생 당시 일광절약시간제 시행 기간이어서 1시간 앞당긴 시계 시각을 표준시 기준으로 환산한 뒤 진태양시(${me.inputNormalized?.solarCorrectionMinutes ?? -32}분)를 더해 사주를 계산했습니다. 첫 목차 등에 이 보정 사실을 한 번 자연스럽게 언급하되, 사주 원국(년·월·일·시주)을 다시 계산하거나 다른 시각을 추정하지 마세요.`
     );
   } else if (me.pillars.hour === null && me.dstInPeriod) {
     notes.push(

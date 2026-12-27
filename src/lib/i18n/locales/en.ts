@@ -33,6 +33,7 @@ export const en: Messages = {
     privacy: "Privacy Policy",
     refund: "Refund Policy",
     lookup: "Re-open my reading",
+    glossary: "Saju glossary",
     disclaimer:
       "{aiNotice} This is traditional Myeongri-based content for entertainment and everyday reference, and does not replace professional medical, legal, or investment advice. Payments are not available to under-14s, and under-19s need a parent or guardian's consent.",
   },
@@ -103,7 +104,8 @@ export const en: Messages = {
         "Born during a past daylight saving period, so the recorded time was automatically converted to standard time.",
       dstDateOnlyNote:
         "Your birth date falls within a past daylight saving period. Enter your birth time and we'll also apply the −60 min correction.",
-      basisLine: "Basis: true solar time −32 min · next-day Zi hour · DST auto-detected",
+      basisLine: "Basis: true solar time {correction} · next-day Zi hour · DST auto-detected",
+      glossaryLink: "Unfamiliar with terms like Peer or Resource? Open the saju glossary →",
       // ── v3.6: free saju page (/preview) & four-card reading ──
       pageBadge: "Free saju",
       pageHeading: "See your free saju first",
@@ -191,7 +193,7 @@ export const en: Messages = {
     info: {
       accurateTitle: "Accurate Manseryeok",
       accurateBody:
-        "We calculate your chart with automatic corrections for the exact start of Ipchun and the 24 solar terms, true solar time (−32 min), and past standard time and daylight saving.",
+        "We calculate your chart with automatic corrections for the exact start of Ipchun and the 24 solar terms, true solar time by birthplace longitude, and past standard time and daylight saving.",
       accessTitle: "90-day access after payment",
       accessBody:
         "After paying, you can revisit your reading for 90 days with your order number or private link. After 90 days it is automatically deleted to protect your privacy.",
@@ -215,9 +217,11 @@ export const en: Messages = {
     exactMode: "Enter exact time",
     branchMode: "Choose a 12 double-hour",
     exactNote:
-      "* The engine automatically corrects for true solar time (−32 min), past standard time, and daylight saving.",
+      "* The engine automatically corrects for true solar time by birthplace longitude, past standard time, and daylight saving.",
     dstTrustBadge:
-      "Auto-corrected for past Korean daylight saving & true solar time (−32 min)",
+      "Auto-corrected for past Korean daylight saving & your birthplace's true solar time",
+    birthRegionLabel: "Birthplace (regional solar time)",
+    birthRegionNote: "True solar time is corrected using your birthplace's longitude. e.g. Seoul −32 min · Busan −24 min",
     dstDetected: "🕰️ Born during {period} — −60 min auto-correction will apply",
     dstDetectedBoundary:
       "🕰️ {period} transition day — the −60 min correction depends on your birth time",
@@ -418,7 +422,8 @@ export const en: Messages = {
     dstBadgeBody:
       "Born during a past daylight saving period, so the recorded time was automatically converted to standard time.",
     dstPartnerPrefix: "Partner · ",
-    basisLine: "Basis: true solar time −32 min · next-day Zi hour · DST auto-detected",
+    basisLine: "Basis: true solar time {correction} · next-day Zi hour · DST auto-detected",
+    basisLineFallback: "by birthplace longitude",
     partnerChartTitle: "Partner's Saju Chart (Manseryeok)",
     monthlyChart: {
       title: "12-month fortune at a glance",

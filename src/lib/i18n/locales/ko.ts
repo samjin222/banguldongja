@@ -32,6 +32,7 @@ export const ko = {
     privacy: "개인정보처리방침",
     refund: "환불 규정",
     lookup: "내 풀이 다시보기",
+    glossary: "사주 용어 정리",
     disclaimer:
       "{aiNotice} 전통 명리학 기반의 오락 및 일상 참고용 콘텐츠이며, 의료·법률·투자 등 전문적 판단을 대체하지 않습니다. 만 14세 미만은 유료 결제가 제한되며, 만 19세 미만 미성년자 결제 시 법정대리인의 동의가 필요합니다.",
   },
@@ -100,7 +101,8 @@ export const ko = {
       dstBadgeBody: "당시 시행 기간 출생으로 표준시 기준 시각을 자동 보정했습니다.",
       dstDateOnlyNote:
         "출생 날짜가 과거 서머타임 시행 기간에 해당해요. 태어난 시각을 입력하면 −60분 보정을 함께 적용해 드려요.",
-      basisLine: "적용 기준: 진태양시 −32분 · 야자시 익일 · 서머타임 자동 감지",
+      basisLine: "적용 기준: 진태양시 {correction} · 야자시 익일 · 서머타임 자동 감지",
+      glossaryLink: "비견·편인 같은 용어가 낯설다면? 사주 용어 정리 보기 →",
       // ── v3.6: 무료 사주 페이지(/preview) & 4개 카드 풀이 ──
       pageBadge: "무료 사주",
       pageHeading: "무료 사주 먼저 보기",
@@ -188,7 +190,7 @@ export const ko = {
     info: {
       accurateTitle: "정확한 만세력",
       accurateBody:
-        "입춘·24절기 절입 시각과 진태양시(-32분), 과거 표준시·서머타임을 자동 보정해 사주 원국을 계산합니다.",
+        "입춘·24절기 절입 시각과 출생지 경도에 맞춘 진태양시, 과거 표준시·서머타임을 자동 보정해 사주 원국을 계산합니다.",
       accessTitle: "결제 후 90일 열람",
       accessBody:
         "결제하면 주문번호와 전용 조회 링크로 90일 동안 다시 볼 수 있어요. 90일이 지나면 개인정보 보호를 위해 자동 파기됩니다.",
@@ -210,8 +212,10 @@ export const ko = {
     timeUnknown: "태어난 시 모름",
     exactMode: "정확한 시각 입력",
     branchMode: "12지시로 선택",
-    exactNote: "* 진태양시(-32분) 및 과거 표준시·서머타임은 엔진이 자동 보정합니다.",
-    dstTrustBadge: "한국 과거 서머타임·진태양시(−32분) 자동 보정",
+    exactNote: "* 출생지 경도에 맞춘 진태양시와 과거 표준시·서머타임은 엔진이 자동 보정합니다.",
+    dstTrustBadge: "한국 과거 서머타임·출생지 진태양시 자동 보정",
+    birthRegionLabel: "출생지 (지역 경도 보정)",
+    birthRegionNote: "출생 지역의 경도에 맞춰 진태양시를 보정해요. 예) 서울 −32분 · 부산 −24분",
     dstDetected: "🕰️ {period} 출생 — −60분 자동 보정 예정",
     dstDetectedBoundary:
       "🕰️ {period} 전환일(경계일) — 출생 시각에 따라 −60분 보정이 달라집니다",
@@ -410,7 +414,8 @@ export const ko = {
     dstBadgeTitle: "🕰️ 서머타임 자동 보정 적용 (−60분)",
     dstBadgeBody: "당시 시행 기간 출생으로 표준시 기준 시각을 자동 보정했습니다.",
     dstPartnerPrefix: "상대방 · ",
-    basisLine: "적용 기준: 진태양시 −32분 · 야자시 익일 · 서머타임 자동 감지",
+    basisLine: "적용 기준: 진태양시 {correction} · 야자시 익일 · 서머타임 자동 감지",
+    basisLineFallback: "출생지 경도 기준",
     partnerChartTitle: "상대방 사주 원국",
     monthlyChart: {
       title: "12개월 운세 한눈에 보기",

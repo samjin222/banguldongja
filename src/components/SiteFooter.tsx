@@ -54,6 +54,9 @@ export default function SiteFooter() {
           <Link href="/refund" className="text-slate-300 underline-offset-2 hover:underline">
             {t.footer.refund}
           </Link>
+          <Link href="/glossary" className="text-slate-300 underline-offset-2 hover:underline">
+            {t.footer.glossary}
+          </Link>
           <Link href="/lookup" className="text-slate-300 underline-offset-2 hover:underline">
             {t.footer.lookup}
           </Link>

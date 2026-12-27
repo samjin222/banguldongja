@@ -420,6 +420,7 @@ export async function POST(request: Request) {
       dstInPeriod: saju.dstInPeriod ?? false,
       dstBoundary: saju.dstBoundary ?? false,
       solarCorrectionMinutes: saju.inputNormalized.solarCorrectionMinutes,
+      birthRegion: saju.inputNormalized.birthRegion ?? null,
       preview,
       previewSource,
       locale,

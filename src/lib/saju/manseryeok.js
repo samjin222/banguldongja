@@ -557,6 +557,7 @@ export function calculateManseryeok(input) {
       isTimeUnknown: isTimeUnknown,
       utcOffsetMinutes: offsetMin,
       solarCorrectionMinutes: correctionMin,
+      birthRegion: input.birthRegion || null,
       yajasiMode: yajasiMode,
       solarDateKST: fmtDateTime(kstStd),
       solarTimeAdjustedKST: fmtDateTime(adjTiming),

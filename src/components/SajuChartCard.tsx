@@ -4,12 +4,14 @@
 // 「나의 사주 원국 (만세력)」 카드 — 무료 사주(PreviewClient)와 유료 리포트(ReportPageClient)가
 // 같은 컴포넌트를 그대로 쓴다. 화면은 다크 네이비 그대로, 인쇄/PDF 는 globals.css 의
 // .print-saju-* 라이트 팔레트로 흰 카드 + 진한 글자 + 5색 오행 막대(print-color-adjust: exact).
+import Link from "next/link";
 import type { FiveElement } from "@/lib/saju/manseryeok";
 import type { ChartPillar, SajuChartData } from "@/lib/saju/chart";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import type { Locale } from "@/lib/i18n/config";
 import type { Messages } from "@/lib/i18n/messages";
 import { ELEMENT_LABELS, formatDstPeriodShort, translateTenGod } from "@/lib/i18n/saju-terms";
+import { formatSolarCorrection } from "@/lib/saju/policy";
 
 const ELEMENT_KEYS: {
   key: FiveElement;
@@ -166,6 +168,12 @@ export default function SajuChartCard({
   const dstApplied = Boolean(chart.dstApplied);
   const dstPeriod = chart.dstPeriod ?? null;
   const hourUnknown = pillars.hour === null;
+  // v3.10: 적용된 출생지별 진태양시 보정 표시 (예: "−24분 (부산)"). 값이 없는 옛 데이터는 서울 −32분.
+  const basisCorrection = formatSolarCorrection(
+    typeof chart.solarCorrectionMinutes === "number" ? chart.solarCorrectionMinutes : -32,
+    chart.birthRegion,
+    locale
+  );
 
   return (
     <div
@@ -281,9 +289,17 @@ export default function SajuChartCard({
             <span aria-hidden="true" className="text-amber-400/70 print-saju-basis-check">
               ✓
             </span>
-            <span className="print-saju-basis">{t.home.preview.basisLine}</span>
+            <span className="print-saju-basis">{format(t.home.preview.basisLine, { correction: basisCorrection })}</span>
           </p>
         )}
+        {/* v3.10: 낯선 명리 용어 안내 — 한 페이지 용어 정리(/glossary)로 이동 (인쇄에서는 숨김) */}
+        <Link
+          href="/glossary"
+          data-testid="glossary-link"
+          className="print-hide mt-2 inline-flex items-center text-[11px] font-semibold text-amber-300/90 underline-offset-2 hover:text-amber-200 hover:underline"
+        >
+          {t.home.preview.glossaryLink}
+        </Link>
       </div>
     </div>
   );

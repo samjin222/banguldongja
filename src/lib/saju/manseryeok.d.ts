@@ -20,6 +20,8 @@ export interface SajuInput {
   isTimeUnknown?: boolean;
   /** 진태양시 보정(분). 기본 -32 (서울 127°E) */
   solarCorrectionMinutes?: number;
+  /** 출생지 지역 코드(v3.10, 예: "SEOUL" | "BUSAN"). withSajuPolicy가 이 값으로 보정 분을 정한다 */
+  birthRegion?: string;
   /** 자시(보정 시각 23:00~) 일주 전환 정책. 기본 "NEXT_DAY" */
   yajasiMode?: YajasiMode;
   /** 세운 기준 연도. 기본 2027 */
@@ -111,6 +113,7 @@ export interface SajuResult {
     isTimeUnknown: boolean;
     utcOffsetMinutes: number;
     solarCorrectionMinutes: number;
+    birthRegion?: string | null;
     yajasiMode: YajasiMode;
     solarDateKST: string;
     solarTimeAdjustedKST: string;

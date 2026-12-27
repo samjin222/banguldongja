@@ -33,6 +33,7 @@ export const ja: Messages = {
     privacy: "プライバシーポリシー",
     refund: "返金規定",
     lookup: "鑑定の再閲覧",
+    glossary: "四柱推命 用語集",
     disclaimer:
       "{aiNotice} 伝統的な命理学に基づく娯楽・日常の参考用コンテンツであり、医療・法律・投資などの専門的判断に代わるものではありません。14歳未満の方は有料決済をご利用いただけず、19歳未満の未成年が決済する場合は法定代理人の同意が必要です。",
   },
@@ -102,7 +103,8 @@ export const ja: Messages = {
         "当時の実施期間の出生のため、標準時基準の時刻に自動補正しました。",
       dstDateOnlyNote:
         "出生日が過去のサマータイム実施期間に該当します。出生時刻を入力すると−60分補正もあわせて適用します。",
-      basisLine: "適用基準：真太陽時 −32分・夜子時翌日・サマータイム自動検知",
+      basisLine: "適用基準：真太陽時 {correction}・夜子時翌日・サマータイム自動検知",
+      glossaryLink: "比肩・偏印などの用語がわからないときは？四柱推命 用語集を見る →",
       // ── v3.6: 無料四柱ページ(/preview) & 4カード鑑定 ──
       pageBadge: "無料四柱",
       pageHeading: "まず無料で四柱を見る",
@@ -189,7 +191,7 @@ export const ja: Messages = {
     info: {
       accurateTitle: "正確な万歳暦",
       accurateBody:
-        "立春・24節気の節入り時刻と真太陽時（−32分）、過去の標準時・サマータイムを自動で補正して四柱原局を計算します。",
+        "立春・24節気の節入り時刻と出生地の経度に合わせた真太陽時、過去の標準時・サマータイムを自動で補正して四柱原局を計算します。",
       accessTitle: "購入後90日間閲覧可能",
       accessBody:
         "お支払い後は注文番号と専用リンクで90日間再閲覧できます。90日を過ぎると個人情報保護のため自動で削除されます。",
@@ -212,8 +214,10 @@ export const ja: Messages = {
     exactMode: "正確な時刻を入力",
     branchMode: "十二支の刻で選ぶ",
     exactNote:
-      "※ 真太陽時（−32分）および過去の標準時・サマータイムはエンジンが自動で補正します。",
-    dstTrustBadge: "韓国の過去サマータイム・真太陽時（−32分）を自動補正",
+      "※ 出生地の経度に合わせた真太陽時および過去の標準時・サマータイムはエンジンが自動で補正します。",
+    dstTrustBadge: "韓国の過去サマータイム・出生地の真太陽時を自動補正",
+    birthRegionLabel: "出生地（地域の経度補正）",
+    birthRegionNote: "出生地の経度に合わせて真太陽時を補正します。例）ソウル −32分・プサン −24分",
     dstDetected: "🕰️ {period}の出生 — −60分を自動補正予定",
     dstDetectedBoundary:
       "🕰️ {period} 切替日（境界日）— 出生時刻により−60分補正が変わります",
@@ -411,7 +415,8 @@ export const ja: Messages = {
     dstBadgeTitle: "🕰️ サマータイム自動補正を適用（−60分）",
     dstBadgeBody: "当時の実施期間の出生のため、標準時基準の時刻に自動補正しました。",
     dstPartnerPrefix: "お相手 · ",
-    basisLine: "適用基準：真太陽時 −32分・夜子時翌日・サマータイム自動検知",
+    basisLine: "適用基準：真太陽時 {correction}・夜子時翌日・サマータイム自動検知",
+    basisLineFallback: "出生地の経度基準",
     partnerChartTitle: "お相手の四柱原局（万歳暦）",
     monthlyChart: {
       title: "12か月の運勢をひと目で",

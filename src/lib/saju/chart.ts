@@ -37,6 +37,10 @@ export interface SajuChartData {
   dstApplied?: boolean;
   dstPeriod?: KoreaDstPeriodMeta | null;
   dstInPeriod?: boolean;
+  /** 적용된 진태양시 보정(분, v3.10) — 기준 문구에 표시 */
+  solarCorrectionMinutes?: number;
+  /** 출생지 지역 코드(v3.10) */
+  birthRegion?: string | null;
 }
 
 export interface ReportSajuCharts {
@@ -151,6 +155,16 @@ export function extractSajuChartData(raw: unknown): SajuChartData | null {
   if (typeof raw.dstApplied === "boolean") chart.dstApplied = raw.dstApplied;
   if ("dstPeriod" in raw) chart.dstPeriod = normalizeDstPeriod(raw.dstPeriod);
   if (typeof raw.dstInPeriod === "boolean") chart.dstInPeriod = raw.dstInPeriod;
+
+  // v3.10: 적용된 진태양시 보정값·출생지 (inputNormalized 안에 들어 있다)
+  const inputNorm = isRecord(raw.inputNormalized) ? raw.inputNormalized : null;
+  if (inputNorm) {
+    if (typeof inputNorm.solarCorrectionMinutes === "number" && Number.isFinite(inputNorm.solarCorrectionMinutes)) {
+      chart.solarCorrectionMinutes = inputNorm.solarCorrectionMinutes;
+    }
+    const region = str(inputNorm.birthRegion);
+    chart.birthRegion = region;
+  }
 
   return chart;
 }

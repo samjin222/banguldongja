@@ -2,7 +2,13 @@
 
 import { useMemo, useState } from "react";
 import type { CalendarType, Gender, SajuInput } from "@/lib/saju/manseryeok";
-import { TWELVE_BRANCH_TIME_OPTIONS, previewKoreaDst } from "@/lib/saju/policy";
+import {
+  BIRTH_REGIONS,
+  DEFAULT_BIRTH_REGION,
+  TWELVE_BRANCH_TIME_OPTIONS,
+  formatSolarCorrection,
+  previewKoreaDst,
+} from "@/lib/saju/policy";
 import type { KoreaDstMatch } from "@/lib/saju/koreaDst";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import { formatDstPeriodShort } from "@/lib/i18n/saju-terms";
@@ -19,6 +25,7 @@ export type PersonFormState = PersonFormDraft;
 // 기본값 비우기 (성별·생년월일·시각 모두 사용자가 직접 입력)
 export const EMPTY_PERSON_STATE: PersonFormState = {
   gender: "",
+  birthRegion: DEFAULT_BIRTH_REGION,
   calendarType: "SOLAR",
   birthDate: "",
   isLeapMonth: false,
@@ -40,6 +47,7 @@ export function toSajuInput(state: PersonFormState): {
   }
 
   const [year, month, day] = state.birthDate.split("-").map(Number);
+  const birthRegion = state.birthRegion ?? DEFAULT_BIRTH_REGION;
 
   if (state.timeMode === "UNKNOWN") {
     return {
@@ -50,6 +58,7 @@ export function toSajuInput(state: PersonFormState): {
         month,
         day,
         isLeapMonth: state.calendarType === "LUNAR" ? state.isLeapMonth : false,
+        birthRegion,
         hour: null,
         minute: null,
         isTimeUnknown: true,
@@ -76,6 +85,7 @@ export function toSajuInput(state: PersonFormState): {
         month,
         day,
         isLeapMonth: state.calendarType === "LUNAR" ? state.isLeapMonth : false,
+        birthRegion,
         hour: found.hour,
         minute: found.minute,
         isTimeUnknown: false,
@@ -96,6 +106,7 @@ export function toSajuInput(state: PersonFormState): {
       month,
       day,
       isLeapMonth: state.calendarType === "LUNAR" ? state.isLeapMonth : false,
+      birthRegion,
       hour,
       minute,
       isTimeUnknown: false,
@@ -252,6 +263,27 @@ export function PersonBirthFields({
             {t.form.leapMonth}
           </label>
         )}
+      </div>
+
+      {/* 출생지 (v3.10 — 지역 경도에 맞춰 진태양시 보정) */}
+      <div className="space-y-1.5">
+        <label className="block text-xs font-semibold text-slate-300">
+          {t.form.birthRegionLabel}
+        </label>
+        <select
+          aria-label={t.form.birthRegionLabel}
+          data-testid="birth-region-select"
+          value={value.birthRegion ?? DEFAULT_BIRTH_REGION}
+          onChange={(e) => patch({ birthRegion: e.target.value as PersonFormState["birthRegion"] })}
+          className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-sm text-white"
+        >
+          {BIRTH_REGIONS.map((r) => (
+            <option key={r.code} value={r.code}>
+              {r.names[locale]} ({formatSolarCorrection(r.correctionMinutes, null, locale)})
+            </option>
+          ))}
+        </select>
+        <p className="text-[11px] text-slate-400">{t.form.birthRegionNote}</p>
       </div>
 
       {/* 태어난 시각 */}

@@ -52,6 +52,8 @@ export const SajuInputZodSchema = z
     hour: z.number().int().min(0).max(23).nullable().optional(),
     minute: z.number().int().min(0).max(59).nullable().optional(),
     isTimeUnknown: z.boolean().optional().default(false),
+    /** 출생지 지역 코드(v3.10 — 지역 경도로 진태양시 보정). 생략하면 서울(−32분) 기준 */
+    birthRegion: z.string().max(20).optional(),
   })
   .superRefine((val, ctx) => {
     if (val.calendarType === "SOLAR") {

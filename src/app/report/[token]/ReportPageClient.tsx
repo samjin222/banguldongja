@@ -423,7 +423,7 @@ export default function ReportPageClient({ token }: { token: string }) {
             <span aria-hidden="true" className="print-basis-check text-amber-400/70">
               ✓
             </span>
-            <span>{t.report.basisLine}</span>
+            <span>{format(t.report.basisLine, { correction: t.report.basisLineFallback })}</span>
           </p>
         )}
       </header>
