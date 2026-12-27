@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   LOCALE_FULL_LABEL,
   LOCALE_SHORT_LABEL,
@@ -16,7 +17,7 @@ function LanguageSwitcher() {
     <div
       role="group"
       aria-label={t.nav.languageLabel}
-      className="flex shrink-0 items-center gap-0.5 rounded-xl border border-slate-700/80 bg-slate-900/70 p-0.5 text-[11px] font-bold"
+      className="flex shrink-0 items-center gap-0.5 rounded-xl border border-slate-700/80 bg-slate-900/70 p-0.5 text-[10px] font-bold sm:text-[11px]"
     >
       {LOCALES.map((code: Locale) => {
         const active = locale === code;
@@ -28,7 +29,7 @@ function LanguageSwitcher() {
             aria-pressed={active}
             aria-label={LOCALE_FULL_LABEL[code]}
             title={LOCALE_FULL_LABEL[code]}
-            className={`rounded-lg px-2 py-1 leading-none transition ${
+            className={`rounded-lg px-1.5 py-1 leading-none transition sm:px-2 ${
               active
                 ? "bg-amber-400 text-slate-950 shadow-[0_0_12px_rgba(232,193,104,0.35)]"
                 : "text-slate-300 hover:bg-slate-800 hover:text-amber-200"
@@ -44,15 +45,27 @@ function LanguageSwitcher() {
 
 export default function SiteHeader() {
   const { t } = useI18n();
+  const pathname = usePathname() ?? "/";
+
+  const items = [
+    { href: "/", label: t.nav.home, active: pathname === "/" },
+    { href: "/preview", label: t.nav.preview, active: pathname.startsWith("/preview") },
+    { href: "/products", label: t.nav.products, active: pathname.startsWith("/products") },
+    { href: "/lookup", label: t.nav.lookup, active: pathname.startsWith("/lookup") },
+  ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-800/70 bg-[#060913]/85 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-2xl flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-4 py-2.5">
-        <Link href="/" className="mr-auto flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-300/60 bg-amber-400/10 font-serif-ko text-lg font-black text-amber-200">
+    <header className="print:hidden sticky top-0 z-40 border-b border-slate-800/70 bg-[#060913]/85 backdrop-blur">
+      <div className="mx-auto flex w-full max-w-5xl items-center gap-1.5 px-3 py-2 sm:gap-3 sm:px-5 sm:py-2.5">
+        <Link
+          href="/"
+          aria-label={t.common.homeButton}
+          className="flex shrink-0 items-center gap-2"
+        >
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-amber-300/60 bg-amber-400/10 font-serif-ko text-base font-black text-amber-200 sm:h-9 sm:w-9 sm:rounded-xl sm:text-lg">
             命
           </span>
-          <span className="leading-tight">
+          <span className="hidden leading-tight md:block">
             <span className="block font-serif-ko text-base font-bold tracking-tight text-white">
               {t.header.name}
             </span>
@@ -60,25 +73,24 @@ export default function SiteHeader() {
           </span>
         </Link>
 
-        <nav className="order-last flex w-full items-center gap-1 text-xs font-medium text-slate-300 sm:order-none sm:w-auto">
-          <Link
-            href="/#preview"
-            className="rounded-lg px-2.5 py-2 transition hover:bg-slate-800 hover:text-amber-200"
-          >
-            {t.nav.preview}
-          </Link>
-          <Link
-            href="/#products"
-            className="rounded-lg px-2.5 py-2 transition hover:bg-slate-800 hover:text-amber-200"
-          >
-            {t.nav.products}
-          </Link>
-          <Link
-            href="/lookup"
-            className="rounded-lg bg-slate-800/80 px-2.5 py-2 text-amber-200 transition hover:bg-slate-700"
-          >
-            {t.nav.lookup}
-          </Link>
+        <nav
+          aria-label={t.header.name}
+          className="flex min-w-0 flex-1 items-center justify-center gap-0.5 text-[10px] font-semibold sm:gap-1 sm:text-xs"
+        >
+          {items.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={item.active ? "page" : undefined}
+              className={`whitespace-nowrap rounded-lg px-1.5 py-1.5 leading-none transition sm:px-2.5 sm:py-2 ${
+                item.active
+                  ? "bg-amber-500/15 text-amber-200 ring-1 ring-amber-400/30"
+                  : "text-slate-300 hover:bg-slate-800 hover:text-amber-200"
+              }`}
+            >
+              {item.label}
+            </Link>
+          ))}
         </nav>
 
         <LanguageSwitcher />

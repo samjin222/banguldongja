@@ -7,21 +7,14 @@ import type { KoreaDstMatch } from "@/lib/saju/koreaDst";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import { formatDstPeriodShort } from "@/lib/i18n/saju-terms";
 import type { Messages } from "@/lib/i18n/messages";
+import type { PersonFormDraft } from "@/lib/client/sajuStorage";
 
 type TimeInputMode = "EXACT" | "BRANCH" | "UNKNOWN";
 type FormErrorKey = keyof Messages["form"]["errors"];
 type BranchCode = keyof Messages["form"]["branches"];
 
-export interface PersonFormState {
-  gender: Gender | "";
-  calendarType: CalendarType;
-  birthDate: string;
-  isLeapMonth: boolean;
-  timeMode: TimeInputMode;
-  exactTime: string;
-  branchCode: string;
-  confirmedMidnightDate: boolean;
-}
+/** 폼 상태 모양 — 저장 유틸(sajuStorage)과 같은 기준 타입을 공유한다 */
+export type PersonFormState = PersonFormDraft;
 
 // 기본값 비우기 (성별·생년월일·시각 모두 사용자가 직접 입력)
 export const EMPTY_PERSON_STATE: PersonFormState = {
@@ -397,15 +390,23 @@ export default function BirthInputForm({
   isCompatibility,
   onSubmit,
   submitLabel,
+  initialMe,
+  initialPartner,
 }: {
   isCompatibility: boolean;
   onSubmit: (payload: SajuInput | { me: SajuInput; partner: SajuInput }) => void;
   /** 버튼 문구를 바꾸고 싶을 때(예: 무료 맛보기). 생략하면 기본 문구 사용 */
   submitLabel?: string;
+  /** 저장해 둔 생년월일로 폼을 미리 채울 때(v3.6 페이지 분리) */
+  initialMe?: PersonFormDraft;
+  initialPartner?: PersonFormDraft;
 }) {
   const { t, format } = useI18n();
-  const [me, setMe] = useState<PersonFormState>({ ...EMPTY_PERSON_STATE });
-  const [partner, setPartner] = useState<PersonFormState>({ ...EMPTY_PERSON_STATE });
+  const [me, setMe] = useState<PersonFormState>({ ...EMPTY_PERSON_STATE, ...(initialMe ?? {}) });
+  const [partner, setPartner] = useState<PersonFormState>({
+    ...EMPTY_PERSON_STATE,
+    ...(initialPartner ?? {}),
+  });
   const [formError, setFormError] = useState<string | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {

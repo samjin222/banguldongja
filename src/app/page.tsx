@@ -1,12 +1,12 @@
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
-import HomeClient from "@/components/HomeClient";
+import HomeLanding from "@/components/HomeLanding";
 
 export default function HomePage() {
   return (
     <>
       <SiteHeader />
-      <HomeClient />
+      <HomeLanding />
       <SiteFooter />
     </>
   );

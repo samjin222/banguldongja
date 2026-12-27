@@ -1,7 +1,7 @@
 "use client";
 
 // src/components/SajuChartCard.tsx
-// 「나의 사주 원국 (만세력)」 카드 — 무료 맛보기(HomeClient)와 유료 리포트(ReportPageClient)가
+// 「나의 사주 원국 (만세력)」 카드 — 무료 사주(PreviewClient)와 유료 리포트(ReportPageClient)가
 // 같은 컴포넌트를 그대로 쓴다. 화면은 다크 네이비 그대로, 인쇄/PDF 는 globals.css 의
 // .print-saju-* 라이트 팔레트로 흰 카드 + 진한 글자 + 5색 오행 막대(print-color-adjust: exact).
 import type { FiveElement } from "@/lib/saju/manseryeok";

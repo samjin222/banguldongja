@@ -2,9 +2,10 @@
 // 이 객체의 구조가 Messages 타입의 기준이 된다. en.ts / ja.ts 도 같은 구조를 유지해야 한다.
 export const ko = {
   nav: {
-    preview: "무료 맛보기",
-    products: "운세 상품",
-    lookup: "내 풀이",
+    home: "홈",
+    preview: "무료 사주",
+    products: "상품",
+    lookup: "내 리포트",
     languageLabel: "언어 선택",
   },
   header: {
@@ -50,6 +51,25 @@ export const ko = {
       trust4: "✓ 한국 과거 서머타임 자동 보정",
       imageAlt: "방울과 부채를 든 귀여운 동자승 방울동자 캐릭터",
     },
+    landing: {
+      subcopy:
+        "생년월일시 한 번 입력으로 만세력 사주 원국과 2027 정미년의 흐름을 무료로 먼저 확인하세요.",
+      ctaPreview: "무료 사주 먼저 보기",
+      ctaProducts: "유료 리포트 보기",
+      trustHeading: "방울동자가 지키는 세 가지",
+      trust1: "천문 만세력 엔진",
+      trust2: "한국 서머타임 자동 보정",
+      trust3: "한·영·일 지원",
+      stepsHeading: "이용 방법",
+      step1Title: "생년월일 입력",
+      step1Body: "양력·음력과 태어난 시각까지 한 번만 입력하면 돼요.",
+      step2Title: "무료 사주 확인",
+      step2Body: "사주 원국·오행 분포와 4가지 무료 풀이를 바로 읽어 보세요.",
+      step3Title: "유료 리포트 선택",
+      step3Body: "신년운·평생 사주·재물운·궁합 중 필요한 풀이만 건별로 결제해요.",
+      disclaimer:
+        "본 사이트의 모든 풀이는 AI가 생성한 참고용 운세 콘텐츠이며, 의료·법률·투자 판단을 대신하지 않습니다.",
+    },
     preview: {
       heading: "무료로 내 사주·오행 먼저 보기",
       desc: "만세력 엔진으로 사주팔자와 오행 분포를 정확히 계산해 드려요. 결제 없이 핵심 요약까지 확인하실 수 있습니다.",
@@ -81,6 +101,39 @@ export const ko = {
       dstDateOnlyNote:
         "출생 날짜가 과거 서머타임 시행 기간에 해당해요. 태어난 시각을 입력하면 −60분 보정을 함께 적용해 드려요.",
       basisLine: "적용 기준: 진태양시 −32분 · 야자시 익일 · 서머타임 자동 감지",
+      // ── v3.6: 무료 사주 페이지(/preview) & 4개 카드 풀이 ──
+      pageBadge: "무료 사주",
+      pageHeading: "무료 사주 먼저 보기",
+      pageDesc:
+        "생년월일시를 입력하면 만세력으로 사주 원국·오행 분포를 정확히 계산하고, 4가지 무료 풀이를 바로 읽어 드려요. 결제는 필요 없어요.",
+      readingHeading: "무료 사주 풀이",
+      cardPersonality: "타고난 성격 & 기질",
+      cardPersonalitySub: "일간 · 오행 · 십성으로 읽은 나의 기본 결",
+      cardYearOutlook: "2027 정미년 핵심 분위기",
+      cardYearOutlookSub: "세운(歲運)과 내 사주의 관계",
+      keywordsLabel: "핵심 키워드",
+      cardStrengthCaution: "강점 vs 조심할 함정",
+      cardStrength: "강점",
+      cardCaution: "조심할 함정",
+      cardActionTip: "오늘의 한 줄 조언",
+      cardActionTipSub: "지금 바로 해 볼 수 있는 실천 팁",
+      teaserBadge: "유료 리포트 예고",
+      teaserTitle: "유료 리포트에서 열리는 4가지",
+      teaserSub: "지금 읽은 무료 풀이의 다음 장이 기다리고 있어요.",
+      teaserItem1: "12개월 월별 운세 그래프",
+      teaserItem2: "재물·직업·이직 황금 타이밍",
+      teaserItem3: "초·중·말년 & 30년 대운 흐름",
+      teaserItem4: "맞춤 개운 실천법 + 소장용 PDF",
+      teaserLock: "잠금",
+      teaserCta: "전체 리포트 보러 가기 →",
+      teaserNote: "건별 1회 결제 · 90일 열람 · 회원가입 불필요",
+      savedHint: "이전에 입력한 사주 정보가 이 기기에 저장되어 있어요.",
+      savedLoad: "저장된 사주로 바로 보기",
+      savedClear: "저장 정보 지우기",
+      savedForProducts: "입력한 생년월일은 상품 페이지에서 그대로 불러와 결제할 수 있어요.",
+      newReading: "다른 생년월일로 보기",
+      legacyNote: "이전 형식의 짧은 요약이에요.",
+      summarySectionTitle: "타고난 기질 요약",
     },
     products: {
       heading: "방울동자 핵심 풀이",
@@ -93,6 +146,21 @@ export const ko = {
       promoNote:
         "표시 가격은 오픈 특가(부가세 포함)입니다. 특가 기간은 {date}이며, 결제 금액은 주문 시점의 판매 가격으로 확정됩니다.",
       promoUntilNotice: "별도 공지 시까지",
+      // ── v3.6: 상품 페이지(/products) ──
+      pageHeading: "유료 사주 리포트 안내",
+      pageDesc:
+        "무료 사주를 확인한 뒤, 필요한 풀이만 골라 건별로 결제하세요 · 90일 열람 · 회원가입 불필요",
+      singleHeading: "단품 풀이",
+      singleDesc: "필요한 주제만 골라 가볍게 깊이 보는 풀이",
+      compatHeading: "궁합 풀이",
+      compatDesc: "두 사람의 사주를 함께 읽는 인기 풀이",
+      bundleHighlightBadge: "가장 인기",
+      storedTitle: "무료로 확인한 사주 정보가 저장되어 있어요",
+      storedBody:
+        "이 사주로 바로 결제할 수 있어요. 아직 무료 사주를 보지 않았다면 먼저 확인해 보세요.",
+      storedPreviewLink: "무료 사주 다시 보기",
+      orderHeading: "주문 · 결제",
+      orderDesc: "상품을 고르면 이곳에 생년월일 입력과 결제 단계가 나타나요.",
     },
     order: {
       selected: "선택한 풀이",
@@ -344,6 +412,36 @@ export const ko = {
     dstPartnerPrefix: "상대방 · ",
     basisLine: "적용 기준: 진태양시 −32분 · 야자시 익일 · 서머타임 자동 감지",
     partnerChartTitle: "상대방 사주 원국",
+    monthlyChart: {
+      title: "12개월 운세 한눈에 보기",
+      avg: "평균 {score}",
+      legend: { BEST: "최고", NORMAL: "무난", CAUTION: "주의" },
+    },
+    shareCard: {
+      button: "공유 카드 만들기",
+      title: "한 장 요약 카드",
+      hint: "이름·생년월일·주문번호는 넣지 않고, 일주와 핵심만 담았어요.",
+      saveImage: "이미지 저장",
+      copyLink: "링크 복사",
+      copied: "복사됐어요!",
+      native: "공유하기",
+      nativeFallback: "이 기기에서는 이미지 저장이나 링크 복사를 이용해 주세요.",
+      close: "닫기",
+      imageAlt: "방울동자 사주 한 장 요약 카드",
+      brand: "방울동자",
+      tagline: "AI 사주",
+      watermark: "방울동자 · AI 사주",
+      dayPillar: "일주",
+      scoreNewYear: "2027 총점",
+      scoreCompatibility: "궁합 점수",
+      scoreWealth: "재물 점수",
+    },
+    nextStep: {
+      title: "다른 사람 사주도 궁금하신가요?",
+      body: "배우자·가족·친구 사주나 궁합도 이어서 확인해 보세요.",
+      compat: "궁합 보러 가기",
+      family: "가족·친구 사주 보기",
+    },
   },
   legal: {
     terms: {

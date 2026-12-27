@@ -120,6 +120,38 @@ body {
 }
 
 /* ─────────────────────────────────────────────
+   v3.5: 12개월 운세 미니 그래프(순수 SVG) — 화면(다크) 기본 색
+   · BEST #10b981 · NORMAL #64748b · CAUTION #f97316 · 평균선 골드
+   · 인쇄/PDF 는 아래 @media print 의 .print-sheet .print-mchart-* 가 라이트 팔레트로 덮어쓴다.
+   ───────────────────────────────────────────── */
+.print-mchart-bar-best {
+  fill: #10b981;
+}
+.print-mchart-bar-normal {
+  fill: #64748b;
+}
+.print-mchart-bar-caution {
+  fill: #f97316;
+}
+.print-mchart-score {
+  fill: #e2e8f0;
+  /* 평균 점선이 점수 숫자 뒤를 지나가도 숫자가 또렷하게 보이도록 배경색 헤일로 */
+  paint-order: stroke;
+  stroke: #0b1020;
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+}
+.print-mchart-month {
+  fill: #94a3b8;
+}
+.print-mchart-avg {
+  stroke: #e8c168;
+}
+.print-mchart-grid {
+  stroke: rgba(100, 116, 139, 0.35);
+}
+
+/* ─────────────────────────────────────────────
    인쇄 / PDF 저장 (리포트 화면 — 책자처럼 흰 배경·진한 글씨)
    · .print-hide: 버튼·상단 바로 숨길 요소
    · .print-sheet: 리포트 본문(<main>)
@@ -588,5 +620,64 @@ body {
   }
   .print-sheet .print-saju-basis {
     color: #475569 !important;
+  }
+
+  /* ── v3.5: 12개월 운세 미니 그래프(순수 SVG) — 인쇄 전용 라이트 팔레트 ──
+     흰 배경 + #e2e8f0 테두리 + break-inside: avoid, 막대·평균선은 컬러 인쇄·PDF에서도 선명하게
+     (BEST #10b981 · NORMAL #94a3b8 · CAUTION #f97316, print-color-adjust: exact). */
+  .print-sheet .print-monthly-chart {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .print-sheet .print-mchart-title {
+    color: #78350f !important;
+  }
+  .print-sheet .print-mchart-legend-text {
+    color: #334155 !important;
+  }
+  .print-sheet .print-mchart-legend-avg {
+    color: #92400e !important;
+  }
+  .print-sheet .print-mchart-dot-best {
+    background: #10b981 !important;
+  }
+  .print-sheet .print-mchart-dot-normal {
+    background: #94a3b8 !important;
+  }
+  .print-sheet .print-mchart-dot-caution {
+    background: #f97316 !important;
+  }
+  .print-sheet .print-mchart-avg-dash {
+    border-top-color: #b45309 !important;
+  }
+  .print-sheet .print-mchart-bar {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .print-sheet .print-mchart-bar-best {
+    fill: #10b981 !important;
+  }
+  .print-sheet .print-mchart-bar-normal {
+    fill: #94a3b8 !important;
+  }
+  .print-sheet .print-mchart-bar-caution {
+    fill: #f97316 !important;
+  }
+  .print-sheet .print-mchart-score {
+    fill: #0f172a !important;
+    stroke: #ffffff !important;
+  }
+  .print-sheet .print-mchart-month {
+    fill: #475569 !important;
+  }
+  .print-sheet .print-mchart-avg {
+    stroke: #b45309 !important;
+  }
+  .print-sheet .print-mchart-grid {
+    stroke: #e2e8f0 !important;
   }
 }

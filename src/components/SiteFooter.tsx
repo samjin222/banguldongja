@@ -36,6 +36,12 @@ export default function SiteFooter() {
         </p>
 
         <nav className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-xs">
+          <Link href="/preview" className="text-slate-300 underline-offset-2 hover:underline">
+            {t.nav.preview}
+          </Link>
+          <Link href="/products" className="text-slate-300 underline-offset-2 hover:underline">
+            {t.nav.products}
+          </Link>
           <Link href="/terms" className="text-slate-300 underline-offset-2 hover:underline">
             {t.footer.terms}
           </Link>

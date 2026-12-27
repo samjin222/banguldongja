@@ -10,6 +10,8 @@
 > 아래 “검증 결과”대로 이 폴더에서 `npm install` → `tsc --noEmit` → `npm test`(9/9 통과) → `npm run build`(환경 변수 0개) → `next start` 스모크 테스트까지 실제로 실행해 확인했습니다.
 > **2026-12-27 추가**: 한·영·일(ko/en/ja) 다국어(UI·무료 맛보기·유료 AI 풀이·약관 요약)와 방울동자 캐릭터 이미지·10초 로딩 영상 연결을 반영하고 다시 검증했습니다(아래 5장 끝 “다국어·미디어 반영 후 재검증”).
 > **2026-12-27 추가 ⑥(v3.4 — 유료 리포트 「사주 원국(만세력)」 카드 추가)**: 무료 맛보기에만 있던 **사주 원국 카드**(년·월·일·시주 한자/한글/십성 + 오행 분포 5색 막대 + 2027 정미(丁未) 세운 + 적용 기준 + 엔진 버전)를 공용 컴포넌트 `src/components/SajuChartCard.tsx`로 추출해 `HomeClient.tsx`(무료 맛보기)와 `ReportPageClient.tsx`(유료 리포트)가 그대로 함께 씁니다. 리포트에서는 상단 헤더(제목·해시태그·글자수) 바로 아래·궁합 점수/12개월/PART 01 앞에 배치하고, 궁합 상품에서 상대방 원국이 있으면 「상대방 사주 원국」으로 아래에 작게(compact) 표시합니다(ko/en/ja). 리포트 상단 서머타임 배지와 중복되지 않게 카드 안 배지는 `showDstBadge={false}`로 숨기고, 헤더의 `적용 기준` 줄은 카드 하단에 같은 문구가 있어 카드가 있을 때만 헤더에서 감춥니다. 리포트 API `GET /api/reports/[token]`은 이미 `saju`(reports.saju_json — 4기둥·오행 분포·세운·엔진 버전 포함)를 내려주고 있어 최신 리포트는 그대로 그리고, 구버전 리포트처럼 `saju_json`에 원국이 없으면 `orders.saju_input`으로 만세력 엔진을 다시 돌려 `sajuPreview`(4기둥·오행·세운·엔진 버전·서머타임 메타만, 개인 식별 정보 제외)로 내려줍니다(`src/lib/saju/chart.ts`·`chartCompute.ts`). 원국이 없거나 데이터가 깨진 리포트는 카드만 조용히 생략하고 나머지는 그대로 표시합니다(오류 없음). 인쇄/PDF는 `globals.css`의 `.print-saju-*`로 흰 카드(`1px solid #cbd5e1`, `break-inside: avoid`) + 4기둥 `#f8fafc`/`#e2e8f0`/한자 `#92400e` + 오행 5색 막대(목 `#10b981`·화 `#ef4444`·토 `#f59e0b`·금 `#64748b`·수 `#3b82f6`, 트랙 `#e2e8f0`, `print-color-adjust: exact`) + 세운 박스(`#fffbeb`/`#78350f`/`#e6d3a3`)이며 v3.3의 `@page 16mm 14mm`·`.print-flow-card`·문단 `break-inside: avoid`, v3.2 파스텔 배지, `← 처음으로 돌아가기`(`print:hidden`), 화면 다크 네이비 테마는 그대로입니다. headless Chromium으로 실제 빌드본을 A4 PDF로 뽑아 1쪽(헤더 다음 카드·오행 막대)과 2쪽(위 20.3mm·좌우 14mm 이상, 잘림 없음)을 눈으로 확인했습니다.
+> **2026-12-27 추가 ⑦(v3.5 — 12개월 미니 그래프 · 공유 카드 · 추가 보기 CTA)**: (1) 2027 신년운 월별 섹션의 12개월 카드 리스트 바로 위에 **순수 SVG 미니 그래프** `src/components/MonthlyScoreChart.tsx`(막대 12개 + 평균 점선, BEST `#10b981` · CAUTION `#f97316` · NORMAL 화면 `#64748b`/인쇄 `#94a3b8`, 막대 위 점수·아래 `1월~12월`, 범례 `최고 / 무난 / 주의` + `평균 N`, 인쇄 `.print-mchart-*` 흰 배경·`#e2e8f0` 테두리·`break-inside: avoid`·`print-color-adjust: exact`)를 추가했습니다. (2) 리포트 상단 `PDF로 저장` 옆에 **`공유 카드 만들기`** 버튼 `src/components/ShareSummaryCard.tsx` — 모달에서 순수 HTML Canvas(외부 패키지 0)로 **1080×1080 PNG**를 만들어 미리보기·`이미지 저장`(PNG 다운로드)·`링크 복사`(사이트 주소만 복사 — 비공개 리포트 링크·주문번호 제외)·Web Share API 지원 기기의 `공유하기`를 제공합니다(이름·생년월일시·주문번호는 카드에 절대 넣지 않음 — `src/lib/report/shareCard.ts`, 일주 한자/한글·점수·최고/주의 달·키워드 3개·워터마크만). (3) 리포트 하단(`← 처음으로 돌아가기` 위)에 **「다른 사람 사주도 궁금하신가요?」 CTA**(`궁합 보러 가기` `/#products` · `가족·친구 사주 보기` `/`, ko/en/ja, `print:hidden`)를 추가했습니다. 할인율·쿠폰 문구는 넣지 않았습니다.
+> **2026-12-27 추가 ⑧(v3.6 — 멀티페이지 분리 · 무료 사주 4개 카드 대폭 강화)**: 첫 화면이 싱글페이지라 «싸 보인다»는 피드백과 «무료 사주 보기가 너무 짧다»는 피드백을 반영해 (1) Next.js App Router 페이지를 **`/`(홈 랜딩) · `/preview`(무료 사주) · `/products`(유료 상품·결제)** 3개로 분리하고 공용 헤더 `SiteHeader.tsx`를 `홈 · 무료 사주 · 상품 · 내 리포트(/lookup)` + `KO·EN·JA` 로 재구성했습니다(모바일 390px에서도 한 줄, `print:hidden`). 홈은 `HomeLanding.tsx`로 히어로(방울동자 캐릭터)·헤드라인·서브카피·버튼 2개(`무료 사주 먼저 보기`→`/preview`, `유료 리포트 보기`→`/products`)·신뢰 포인트 3개(`천문 만세력 엔진`·`한국 서머타임 자동 보정`·`한·영·일 지원`)·이용 흐름 3단계만 남겨 여백을 넓혔고, 입력폼과 상품 6종 카드는 각 페이지로 옮겼습니다. (2) 무료 사주 풀이(`/api/saju/preview`)는 2~3줄 `summary` 대신 **4개 카드 구조** — `personality`(타고난 성격 & 기질, 2~3문단 ko 250~350자) · `yearOutlook`(2027 정미년 핵심 분위기, 200~300자) + `keywords` 정확히 3개 · `strength`/`caution`(강점 vs 조심할 함정, 각 120~180자) · `actionTip`(오늘의 한 줄 조언) · `teaserHook` — 로 확장(ko 총 800~1,200자, en/ja 동급; 규칙 기반 폴백도 같은 구조·분량, 모든 샘플에서 스키마·분량 검증). 모델은 `gemini-3.5-flash-lite` 유지, 실패 시 0.7초 쉬고 1회 재시도 후 규칙 기반 폴백, Redis 캐시 키 **v4→v5**. 결과 하단에 블러+자물쇠 **유료 잠금 티저 카드**(`PaidTeaserCard.tsx`, 열리는 4가지 + `전체 리포트 보러 가기 →` `/products`). (3) `/preview`에서 입력한 생년월일은 `localStorage`(`bangul_last_saju_input_v1`, `src/lib/client/sajuStorage.ts`)에 저장해 `/products`에서 배너·«이 사주로 결제하기»로 그대로 불러오고(직접 입력으로 전환·복귀 가능), 궁합은 2인 입력 폼, 기존 `PayButton`·관리자 테스트 바이패스·`/lookup`·`/report/[token]`·`/privacy`·`/terms`·`/refund`·`/api/**`는 그대로입니다. 리포트 하단 CTA는 `궁합 보러 가기`→`/products`, `가족·친구 사주 보기`→`/preview`로 갱신. v3.5 기능(서머타임 자동 보정·503 폴백·인쇄 여백 16/14mm·파스텔 배지·사주 원국 카드·12개월 그래프·1080×1080 공유 카드·`← 처음으로 돌아가기`·다국어)은 전부 유지했습니다.
 > **2026-12-27 추가 ⑤(v3.3 — 인쇄 여백 · 페이지 넘김 위쪽 잘림 수정)**: 실제 프린트에서 쪽 여백이 너무 좁아 다음 쪽 첫 줄이 종이 위쪽 끝에 붙어 깎이던 문제를 고쳤습니다. `globals.css`의 `@page`를 `A4 portrait` · 여백 `16mm 14mm`(위·아래 16mm, 좌·우 14mm)로 넓혀 프린터의 하드웨어 비인쇄 영역을 피하고, `html`/`body`/`.print-sheet` 인쇄 시 `margin/padding: 0`, `overflow: visible`로 정리했습니다. 페이지를 넘어갈 수 있는 긴 PART·신년운 섹션(`.print-flow-card`)은 인쇄에서 바깥 상자 테두리·좌우 padding을 없애고 **얇은 상단 구분선 + `box-decoration-break: clone`**만 남겨, 다음 쪽이 시작돼도 padding·테두리 조각 없이 `@page` 여백 아래에서 새 문단으로 시작합니다. 또 `ReportPageClient.tsx`에서 PART 본문을 빈 줄(`\n\n`) 기준 문단(`<p class="print-para">`)으로 나누고 PART 머리말(번호·제목·핵심 한 줄)과 첫 문단을 `.print-part-top`으로 묶었으며, 인쇄 CSS에 모든 `p`/`li` `break-inside: avoid`(orphans/widows 3), `h1~h3` `break-after: avoid`, `footer` `break-inside: avoid`를 적용했습니다. v3.2의 라이트 파스텔 배지·칩 색상과 `← 처음으로 돌아가기`(`print:hidden`) 버튼, 화면의 다크 네이비 테마는 그대로입니다(화면 스크린샷 before/after 픽셀 차이 0). headless Chromium으로 실제 빌드본을 A4 PDF로 뽑아 7쪽 모두에서 글자 시작 위치가 위 18.3mm 이상·아래 19.5mm 이상·좌우 14mm 이상임을 실측했습니다(수정 전에는 5·7쪽 첫 글자가 14.55mm로 `@page` 여백에 붙어 있었음).
 > **2026-12-27 추가 ④(v3.2 — 인쇄·PDF 가독성 · 처음으로 돌아가기)**: 컬러 프린트·PDF 저장 시 배지·칩이 어두운 배경에 어두운 글자로 겹쳐 보이던 문제를 고치기 위해 `globals.css`의 `@media print`를 **인쇄 전용 라이트 팔레트**(연한 파스텔 배경 + 진한 글자 + 1px 옅은 테두리, `print-color-adjust: exact`)로 정리하고, `ReportPageClient.tsx`의 모든 배지·칩·카드·강조 상자에 `print-*` 클래스를 부여했습니다(화면의 다크 네이비 테마는 그대로 유지). 해시태그 칩(`#f1f5f9`/`#1e293b`), 글자수·읽기시간 칩(`#fef9ec`/`#334155`), 월별 배지(`최고의 달` `#dcfce7`/`#166534`, `무난` `#f1f5f9`/`#334155`, `주의할 달` `#ffedd5`/`#9a3412`), 서머타임 배지·하이라이트(`#fffbeb`/`#78350f`), 실천 팁(`#f0fdf4`/`#166534`) 등이며, 페이지 잘림 방지(`break-inside: avoid`)도 함께 보강했습니다. 또한 리포트 상·하단에 **`← 처음으로 돌아가기`**(`Link href="/"`, ko/en/ja, `print:hidden`, PDF·인쇄 시 숨김)를 추가했습니다. headless Chromium 의 print media 로 151개 텍스트 노드의 실제 계산 대비를 전수 측정해 최저 4.76:1(모두 4.5:1 이상), 인쇄 시 버튼·링크 숨김을 확인했습니다.
 > **2026-12-27 추가 ③(v3.1 — 서머타임 자동 보정 · AI 503 폴백)**: 한국 과거 서머타임(1948~1951·1955~1960·1987~1988, KASI/IANA tzdb 검증) 자동 보정(−60분, 진태양시 −32분과 합산 −92분)과 무료 맛보기·유료 리포트 상단 배지·폼 안내(ko/en/ja)를 넣었습니다(`src/lib/saju/koreaDst.ts`, `src/lib/saju/__tests__/koreaDst.test.ts`). 또한 Gemini API의 일시적 `503 UNAVAILABLE`/`429 RESOURCE_EXHAUSTED`에는 2.5~4초 backoff 후 기본 모델 1회 재시도 → 계속 과부하면 `GEMINI_FALLBACK_MODEL`(기본 `gemini-3.5-flash-lite`, `thinkingConfig` 미전송)로 해당 파트만 자동 폴백합니다(`src/lib/ai/generateReport.ts`, `src/lib/ai/__tests__/generateReportResilience.test.ts`).
@@ -45,9 +47,11 @@ site/
     ├── app/
     │   ├── layout.tsx               루트 레이아웃·전역 메타데이터(OG/Twitter 이미지)·I18nProvider
     │   ├── globals.css              Tailwind v4 import + 네이비·골드 테마 + 법률 문서 타이포
-    │   ├── page.tsx                 홈(헤더 + 랜딩/무료맛보기/상품/결제 + 푸터)
+    │   ├── page.tsx                 v3.6 홈(브랜드 랜딩 — 히어로·버튼 2개·신뢰 포인트·이용 흐름 + 헤더·푸터)
+    │   ├── preview/page.tsx         v3.6 무료 사주 페이지(생년월일 입력 → 원국 카드 + 4개 카드 풀이 + 유료 잠금 티저)
+    │   ├── products/page.tsx        v3.6 유료 상품·결제 페이지(단품/궁합/세트 6종 + 주문 패널)
     │   ├── robots.ts                크롤링 규칙(/report·/payment·/lookup·/api 차단, sitemap)
-    │   ├── sitemap.ts               공개 페이지 4개 사이트맵
+    │   ├── sitemap.ts               공개 페이지 6개 사이트맵(/ · /preview · /products · 약관 3종)
     │   ├── terms/page.tsx           이용약관(EN/JA 선택 시 상단 요약 안내)
     │   ├── privacy/page.tsx         개인정보처리방침(위탁·국외이전 표 포함, EN/JA 요약 안내)
     │   ├── refund/page.tsx          환불 규정(청약철회 제한·자동 환불, EN/JA 요약 안내)
@@ -56,7 +60,7 @@ site/
     │   ├── report/[token]/page.tsx  리포트 서버 래퍼(metadata robots noindex)
     │   ├── report/[token]/ReportPageClient.tsx  리포트 화면(폴링·로딩영상·결과·주문번호·다국어)
     │   └── api/
-    │       ├── saju/preview/route.ts         무료 맛보기(만세력 계산 + AI/규칙 요약, locale별 ko/en/ja + 캐시 키에 언어 포함)
+    │       ├── saju/preview/route.ts         v3.6 무료 사주 풀이(만세력 계산 + AI 4개 카드 / 규칙 폴백, ko/en/ja, 캐시 키 v5)
     │       ├── orders/route.ts               주문(READY) 생성 — bangul_ 주문번호, 동의 시각·locale 기록(saju_input.locale + 선택적 locale 컬럼)
     │       ├── payments/verify/route.ts      결제 검증(결제창 복귀 시) → PAID 확정 + after()로 AI 생성
     │       ├── payments/webhook/route.ts     포트원 웹훅(서명 검증·webhook-id 멱등·취소/부분취소/실패)
@@ -64,15 +68,21 @@ site/
     │       ├── reports/lookup/route.ts       주문번호로 다시보기 조회(READY 차단·Rate Limit)
     │       └── cron/recover/route.ts         멈춘 GENERATING 복구(1분 크론, 1건씩 after 위임)
     ├── components/
-    │   ├── HomeClient.tsx           랜딩 본문(히어로 캐릭터 이미지·무료 맛보기 결과·상품 카드·주문 패널·후기·안내·다국어)
+    │   ├── HomeLanding.tsx         v3.6 홈 랜딩(히어로 캐릭터·헤드라인·버튼 2개·신뢰 포인트 3개·이용 흐름 3단계)
+    │   ├── PreviewClient.tsx        v3.6 /preview 본문(저장 사주 배너·폼·10초 로딩·원국 카드·4개 카드 풀이·유료 티저)
+    │   ├── PreviewReading.tsx       v3.6 무료 풀이 4개 카드 렌더(성격·2027 흐름+키워드·강점/함정·실천 팁, 구형 summary 호환)
+    │   ├── PaidTeaserCard.tsx       v3.6 유료 잠금 티저(블러+자물쇠 미리보기·열리는 4가지·전체 리포트 보러 가기 → /products)
+    │   ├── ProductsClient.tsx       v3.6 /products 본문(단품/궁합/세트 분류·BUNDLE_ALL 강조·주문 패널·저장 사주 연동)
     │   ├── SajuChartCard.tsx        「나의 사주 원국 (만세력)」 공용 카드(무료 맛보기·유료 리포트·인쇄 라이트 팔레트·compact 상대방 원국)
+    │   ├── MonthlyScoreChart.tsx    v3.5 12개월 운세 미니 그래프(순수 SVG 막대 12개+평균선·인쇄 라이트 팔레트·ko/en/ja)
+    │   ├── ShareSummaryCard.tsx     v3.5 공유 카드 버튼·모달(순수 Canvas 1080×1080 PNG·이미지 저장·링크 복사·Web Share)
     │   ├── BirthInputForm.tsx       생년월일·시각 입력(정확 시각/12지시/시 모름, 음력·윤달, 궁합 2인·다국어)
     │   ├── PayButton.tsx            결제 버튼(카드/간편결제, 만14세·환불제한 동의, 포트원 V2 호출, 주문에 locale 전송)
     │   ├── VideoLoadingOverlay.tsx  10초 로딩 화면(기본 /videos/bangul-loading.mp4·포스터, env 우선, 실패 시 방울 애니메이션 폴백)
     │   ├── ReviewsSection.tsx       “후기 준비 중”(가짜 후기·평점 없음·다국어)
     │   ├── LookupForm.tsx           주문번호 조회 폼·결과 카드·제목(다국어)
     │   ├── LegalLanguageNotice.tsx  약관·방침·환불 상단 EN/JA 요약 안내(한국어 선택 시 미표시)
-    │   ├── SiteHeader.tsx           상단 헤더(무료 맛보기·운세 상품·내 풀이 + KO·EN·JA 언어 전환)
+    │   ├── SiteHeader.tsx           상단 공용 헤더(홈·무료 사주·상품·내 리포트 + KO·EN·JA 언어 전환·현재 페이지 강조·모바일 한 줄)
     │   └── SiteFooter.tsx           사업자 정보·약관 링크·AI 고지·면책 문구(다국어)
     └── lib/
         ├── saju/manseryeok.js       만세력 엔진 v2(계산) — 원본 그대로 + 윤달 검증 1곳 보강
@@ -95,6 +105,16 @@ site/
         ├── i18n/messages.ts         언어별 문구 묶음 + {placeholder} 치환 헬퍼
         ├── i18n/I18nProvider.tsx    경량 i18n Context(localStorage + <html lang> + useI18n)
         ├── i18n/saju-terms.ts       오행·십성 이름, 금액·월 표기 언어별 변환
+        ├── report/monthlyChart.ts   v3.5 12개월 점수 모델(정렬·평균·최고/주의 달·이상 데이터 null)
+        ├── report/shareCard.ts      v3.5 공유 카드 모델(개인정보 제외 허용 필드만)·순수 Canvas 2D 드로잉(1080×1080)
+        ├── report/__tests__/monthlyChart.test.ts  미니 그래프 모델 단위 테스트 6케이스
+        ├── report/__tests__/shareCard.test.ts     공유 카드 모델·개인정보 제외·Canvas 드로잉 테스트 8케이스
+        ├── preview/schema.ts        v3.6 무료 풀이 스키마(PreviewContent·구형/신형 구분·문자 수)·언어별 Zod 검증
+        ├── preview/fallback.ts      v3.6 규칙 기반 4개 카드 폴백(일간 10종·십성 10종·오행 조언, ko/en/ja)
+        ├── preview/__tests__/previewSchema.test.ts  무료 풀이 스키마·폴백 분량·결정론 테스트 15케이스
+        ├── client/sajuStorage.ts    v3.6 생년월일 localStorage 저장·검증·폼 되돌리기
+        ├── client/describeSajuInput.ts  입력 요약 한 줄(양력 1976.02.18 · 여성 · 16:00)
+        ├── client/__tests__/sajuStorage.test.ts  저장 직렬화·깨진 값 무시·예외 안전 테스트 8케이스
         ├── portone/verifyPayment.ts 결제 조회·금액 검증·RPC 확정·after() 백그라운드 생성
         ├── portone/client.ts        포트원 서버 클라이언트 lazy 초기화
         ├── orders/paymentId.ts      주문번호 접두사 bangul_·정규식·생성기
@@ -104,7 +124,7 @@ site/
         └── supabase/admin.ts        Service Role 클라이언트 lazy Proxy + 설정 여부 확인
 ```
 
-파일 수: **68개**(package-lock 포함, `public/` 이미지·영상 3개와 i18n 파일 포함). GitHub 웹 업로드 한도(한 번에 100개) 안에 넉넉히 들어갑니다.
+파일 수: **95개**(package-lock 포함, `public/` 이미지·영상 3개와 i18n 파일 포함 — v3.6 신규 13개: `app/preview/page.tsx`·`app/products/page.tsx`·`components/HomeLanding.tsx`·`PreviewClient.tsx`·`PreviewReading.tsx`·`PaidTeaserCard.tsx`·`ProductsClient.tsx`·`lib/preview/schema.ts`·`lib/preview/fallback.ts`·`lib/preview/__tests__/previewSchema.test.ts`·`lib/client/sajuStorage.ts`·`lib/client/describeSajuInput.ts`·`lib/client/__tests__/sajuStorage.test.ts`, 삭제 1개: `components/HomeClient.tsx`). GitHub 웹 업로드 한도(한 번에 100개) 안에 들어갑니다.
 `node_modules/`, `.next/`, `tsconfig.tsbuildinfo`는 이 폴더에 없습니다(올리지 마세요 — Vercel이 자동 설치·빌드합니다).
 
 ---
@@ -137,7 +157,14 @@ npm run build      # 프로덕션 빌드 (환경 변수 없이도 통과)
    - 숨김 파일 `.env.example`, `.gitignore`가 빠지지 않게 확인하세요(없어도 사이트는 뜨지만, `.gitignore`는 꼭 있는 편이 좋습니다).
 4. 아래 **Commit changes** → Commit.
 
-#### 이미 저장소가 있는 경우 — 2026-12-27 ② 프리미엄 업그레이드 변경분 다시 올리기
+#### 이미 저장소가 있는 경우 — 2026-12-27 ④ v3.6 멀티페이지 분리 변경분 다시 올리기
+GitHub 저장소 화면 → **Add file → Upload files**로 아래 파일을 올리고, **삭제한 파일 `src/components/HomeClient.tsx`는 저장소에서 지워 주세요**(파일 → Delete file).
+- **새로 추가하는 파일(13개)**: `src/app/preview/page.tsx`, `src/app/products/page.tsx`, `src/components/HomeLanding.tsx`, `src/components/PreviewClient.tsx`, `src/components/ProductsClient.tsx`, `src/components/PreviewReading.tsx`, `src/components/PaidTeaserCard.tsx`, `src/lib/preview/schema.ts`, `src/lib/preview/fallback.ts`, `src/lib/preview/__tests__/previewSchema.test.ts`, `src/lib/client/sajuStorage.ts`, `src/lib/client/describeSajuInput.ts`, `src/lib/client/__tests__/sajuStorage.test.ts`
+- **내용이 바뀌어 다시 올릴 파일(11개)**: `README.md`, `src/app/page.tsx`, `src/app/sitemap.ts`, `src/app/report/[token]/ReportPageClient.tsx`, `src/app/api/saju/preview/route.ts`, `src/components/BirthInputForm.tsx`, `src/components/SiteHeader.tsx`, `src/components/SiteFooter.tsx`, `src/lib/i18n/locales/ko.ts`, `src/lib/i18n/locales/en.ts`, `src/lib/i18n/locales/ja.ts`
+- **삭제할 파일(1개)**: `src/components/HomeClient.tsx`(기능이 HomeLanding·PreviewClient·ProductsClient로 나뉘어 더 이상 쓰지 않음)
+- 환경변수는 그대로입니다(`GEMINI_PREVIEW_MODEL=gemini-3.5-flash-lite` 유지).
+
+#### (이전) 2026-12-27 ② 프리미엄 업그레이드 변경분 다시 올리기
 GitHub 저장소 화면 → **Add file → Upload files**로 아래 파일만 드래그하면 같은 경로의 기존 파일이 새 내용으로 바뀝니다(파일명·폴더 구조 그대로).
 - **새로 추가하는 파일(1개)**: `src/lib/ai/__tests__/reportParts.test.ts`
 - **내용이 바뀌어 다시 올릴 파일(17개)**: `.env.example`, `README.md`, `src/lib/ai/gemini.ts`, `src/lib/ai/prompts.ts`, `src/lib/ai/schemas.ts`, `src/lib/ai/generateReport.ts`, `src/app/api/saju/preview/route.ts`, `src/app/api/orders/test-bypass/route.ts`, `src/app/api/payments/verify/route.ts`, `src/app/api/payments/webhook/route.ts`, `src/app/api/reports/[token]/route.ts`, `src/app/api/cron/recover/route.ts`, `src/app/report/[token]/ReportPageClient.tsx`, `src/app/globals.css`, `src/lib/i18n/locales/ko.ts`, `src/lib/i18n/locales/en.ts`, `src/lib/i18n/locales/ja.ts`
@@ -274,6 +301,36 @@ GitHub 저장소 화면 → **Add file → Upload files**로 아래 파일만 �
 | 시나리오 검증 | 단품 1장, 서머타임 출생(상단 배지 1개·카드 안 배지 0개로 중복 없음), 시각 모름(시주 「時」), 궁합(본인 + 「상대방 사주 원국」 compact 2장, ko/en/ja), 구버전 `saju`에 원국 없음(카드 0·헤더 기준 줄 유지·오류 0), `sajuPreview` 폴백(카드 표시), 무료 맛보기(공용 컴포넌트 전환 후 같은 DOM·치수 442px·오행 막대·기준 줄 동일) |
 | 참고 | Supabase·PortOne·Gemini 키가 없어 실제 DB의 `orders.saju_input` 폴백 경로와 실제 결제 E2E는 실호출로 확인하지 못했습니다(`chartCompute.ts` 로직은 단위 테스트로, `/api/reports` 응답 경로는 목 응답으로 확인). |
 
+### v3.5 12개월 미니 그래프 · 공유 카드 · 추가 보기 CTA 반영 후 재검증 (2026-12-27, 환경 변수 0개)
+
+| 항목 | 결과 |
+|---|---|
+| `npx tsc --noEmit` | **오류 0** |
+| `npm test` (vitest) | **78/78 통과** — 기존 64케이스 + 신규 `src/lib/report/__tests__/monthlyChart.test.ts` 6케이스(정렬·평균·최고/주의 달·0~100 보정·태그 정규화·이상 데이터 null) + `shareCard.test.ts` 8케이스(공유 카드 모델·개인정보 제외 키 목록·Canvas 드로잉 텍스트에 이름/생년월일/주문번호 미포함·en/ja 라벨·비례 축소) |
+| `npm run build` | **성공** — 정적 18개 라우트 그대로, `/report/[token]` 9.74kB(First Load 152kB) |
+| headless Chromium (Playwright, 실제 빌드본 + `/api/reports/[token]` 목 응답) — 화면(430px) | 신년운 리포트: 그래프 12개 막대(BEST `rgb(16,185,129)` · CAUTION `rgb(249,115,22)` · NORMAL `rgb(100,116,139)`), 점수 12개·월 라벨 `1월~12월`, 범례 `최고/무난/주의`, `평균 77`·평균선 y=83.76, 그래프 다음 형제가 월별 `<ul>`(카드 리스트 바로 위), 가로 오버플로 0(430/430). ko/en/ja 각각 title·월 이름(`Jan…Dec`/`1月…12月`)·CTA 문구 확인. 궁합 상품(월별 데이터 없음)은 그래프 0·CTA 정상. `이미지 저장` 다운로드 파일명 `banguldongja-share-card.png`·미리보기와 바이트 동일. `링크 복사` → 토스트 `복사됐어요!` + 클립보드 실제 값 `http://127.0.0.1:3212/`(사이트 주소만, 비공개 리포트 링크 아님). Web Share API 지원 컨텍스트에서는 `공유하기` 버튼이 나타나 PNG File(name `banguldongja-share-card.png`, type `image/png`)을 `navigator.share`로 전달, 실패(NotAllowedError) 시 `이 기기에서는 이미지 저장이나 링크 복사를 이용해 주세요.` 토스트 |
+| 공유 카드 PNG | 실제 생성 파일 `share_card_single.png`(ko)·`share_card_single_en.png`·`share_card_single_ja.png`·`share_card_compat.png`(총점 라벨 `궁합 점수` 84)·`share_card_nochart.png`(일주 없음) — IHDR 실측 **1080×1080** PNG(약 1.3MB), 눈으로 확인: 방울동자 로고·`庚子`/`경자 일주`·`2027 총점 82`·`최고의 달 2월·7월`·`주의할 달 5월·11월`·키워드 3개·워터마크 `방울동자 · AI 사주`, 이름·생년월일·주문번호 없음 |
+| 인쇄(print 미디어) 계산값 | 그래프 `rgb(255,255,255)`·`1px solid rgb(226,232,240)`·`break-inside: avoid`·`page-break-inside: avoid`·`print-color-adjust: exact`, 막대 `rgb(148,163,184)`/`rgb(16,185,129)`/`rgb(249,115,22)`, 점수 `rgb(15,23,42)`(흰 헤일로), 월 라벨 `rgb(71,85,105)`, 평균선 `rgb(180,83,9)`, 격자 `rgb(226,232,240)`. `공유 카드 만들기` 버튼·하단 CTA·모달·상하단 버튼(`.print-hide` 5개) 모두 `display: none` |
+| A4 PDF (`single_print.pdf`·`single_ja_print.pdf`, 8쪽) | PyMuPDF 실측 **여백 침범 0건**(전 쪽 텍스트 좌 14.02mm 이상·우 13.78mm 이상·상 18.26mm 이상). 1쪽 헤더+사주 원국 카드, 2쪽 신년운 헤더 + 12개월 미니 그래프(흰 카드·컬러 막대 선명) + 1~4월 카드, 3쪽 5~12월 카드, 8쪽 개운 가이드+주문번호 박스까지 공유/CTA 없음 — 페이지 PNG(`pdf_pages/pdf_p1~p8.png`) 눈으로 확인 |
+| 참고 | `navigator.share`·클립보드는 실제 기기(Android Chrome 등)가 아닌 headless Chromium 시뮬레이션·권한 부여로 확인했습니다. 실제 Supabase·PortOne·Gemini 키는 여전히 없어 결제 E2E 는 미확인 |
+
+### v3.6 멀티페이지 분리 · 무료 사주 4개 카드 강화 후 재검증 (2026-12-27, 환경 변수 0개)
+
+| 항목 | 결과 |
+|---|---|
+| `npx tsc --noEmit` | **오류 0** |
+| `npm test` (vitest) | **101/101 통과** — 기존 78 + 신규 `src/lib/preview/__tests__/previewSchema.test.ts` 15케이스(스키마 통과·짧은 요약 거부·키워드 3개 강제·신형/구형 구분·문자 수·폴백이 10개 일간 × ko/en/ja 에서 스키마·목표 분량 통과·en 한글 0·결정론) + `src/lib/client/__tests__/sajuStorage.test.ts` 8케이스(직렬화 왕복·시각 모름·깨진 값 무시·저장소 예외 안전·폼 되돌리기) |
+| `npm run build` | **성공** — `/` 8.78kB · `/preview` 27.9kB · `/products` 9.58kB · `/report/[token]` 13.9kB, 정적 20개 페이지 |
+| 헤더(공용) | 5개 시나리오(1280·430·390·390 en·390 ja) 모두 페이지 오류 0, 네비 4개(`홈 / 무료 사주 / 상품 / 내 리포트`) + `KO·EN·JA` **한 줄**(transition 링크 top 1종, 헤더 높이 49~58px), 현재 페이지 `aria-current="page"`, 가로 오버플로 0(390/390·430/430·1280/1280), 인쇄 미디어에서 `display: none` |
+| `/` 홈 | 히어로(H1 `2027 정미년, 방울 소리가 일러주는 나의 운명`) + 서브카피 + 버튼 2개(`무료 사주 먼저 보기`→`/preview` 골드, `유료 리포트 보기`→`/products` 아웃라인) + 신뢰 포인트 3개(`천문 만세력 엔진`·`한국 서머타임 자동 보정`·`한·영·일 지원`) + 이용 흐름 3단계. **폼 0·입력 0·상품 카드 0**(첫 화면 분리 확인), 사업자 정보 푸터 유지 |
+| `/preview` 무료 사주 | 폼 제출 → 10초 로딩 영상 후 **규칙 기반 폴백(API 실제 응답)** 렌더: 카드 4개(`타고난 성격 & 기질` 3문단·`2027 정미년 핵심 분위기`+키워드 3개`# 승진과 인정` `# 규율` `# 공식적인 자리`·`강점 vs 조심할 함정`·`오늘의 한 줄 조언`), 응답 문자 수 **personality 257·yearOutlook 274·strength 160·caution 167·actionTip 97·합계 858자**(ko 목표 800~1,200), 사주 원국 카드 4기둥 유지, `localStorage` 저장값 확인(`bangul_last_saju_input_v1`). en(1,991자 리딩·영문 카드 4개)/ja(1,063자·일본어 카드 4개) 동일. 구형(v3.5) `summary` 응답은 `이전 형식의 짧은 요약이에요.` 안내와 함께 한 덩어리로 정상 표시(오류 0) |
+| 유료 잠금 티저 | 블러 필터 `blur(3px)` + 자물쇠 배지 `🔒 잠금` + 막대 12개 모형, 열리는 4가지(① 12개월 월별 운세 그래프 ② 재물·직업·이직 황금 타이밍 ③ 초·중·말년 & 30년 대운 흐름 ④ 맞춤 개운 실천법 + 소장용 PDF), `전체 리포트 보러 가기 →` 링크 `/products`, ko/en/ja 번역 확인 |
+| `/preview` 저장 사주 | 재방문 시 배너(`이전에 입력한 사주 정보가 이 기기에 저장되어 있어요`)+폼 미리 채움(`1976-02-18`·`16:00`), `저장된 사주로 바로 보기` 1회 클릭 → API 호출 **정확히 1회**(중복 요청 0)·로딩 오버레이 잔존 0 |
+| `/products` 상품·결제 | 상품 카드 **6종**(단품 3 · 궁합 1 · 세트 2), `BUNDLE_ALL` `★ 가장 인기` 리본+골드 강조(`border-amber-400/60`), `NEW_YEAR_2027` BEST 강조. 저장 사주 배너 + `이 사주로 결제하기`(단품·세트), 궁합은 `이 풀이 선택하기`. 단품 선택 → 주문 패널 `무료로 확인한 사주 정보로 결제합니다 / 양력 1976.02.18 · 여성 · 16:00` + PayButton(폼 없음) → `다른 생년월일로 입력하기` → BirthInputForm(폼 1) → `무료로 확인한 사주 정보로 결제하기`로 복귀. 저장 사주 없음: 배너 없음 + 단품 선택 시 BirthInputForm 표시. 궁합 선택: 두 사람 안내+필드셋 2개 |
+| 관리자 테스트 바이패스 | 주문 패널 → `관리자 테스트 (결제 건너뛰기)` → 코드 입력 → `바로 유료 풀이 보기` → `POST /api/orders/test-bypass` 전송 본문 `productCode: SAJU_LIFETIME`, `sajuInput`(= 저장된 무료 사주 1976-02-18 16:00), `locale: ko`, `payerBirthYear: 1990` → `/report/token-bypass-v36` 이동·리포트 렌더 확인(서버 키 없이 목 응답으로 클라이언트 플로우만 검증) |
+| `/report/[token]` (v3.5 유지) | 12개월 그래프 막대 12개·사주 원국 카드·`공유 카드 만들기`(PNG 실측 **1080×1080**, 1,349,330 bytes)·`← 처음으로 돌아가기`→`/`, 하단 CTA `궁합 보러 가기`→**`/products`**, `가족·친구 사주 보기`→`/preview`. 인쇄: CTA·`.print-hide` 5개 `display:none`, 그래프 흰 배경. A4 PDF 8쪽, PyMuPDF 실측 **여백 침범 0건**(좌 ≥14.02mm·우 ≥13.78mm·상 ≥18.26mm) |
+| 참고 | AI 4개 카드 경로는 `GEMINI_API_KEY` 가 없어 실제 생성은 미확인(규칙 기반 폴백만 실행 검증). 실패→0.7초 후 1회 재시도 로직은 코드 경로이며 키가 있는 배포에서 확인 필요 |
+
 ---
 
 ## 6. 알려진 차이 (Gemini 최신 수정본 대비 이번 조립에서 바꾼 것)
@@ -335,6 +392,28 @@ GitHub 저장소 화면 → **Add file → Upload files**로 아래 파일만 �
 5. **PDF 저장/인쇄**: `ReportPageClient.tsx` 상단·하단 `📄 PDF로 저장 / 인쇄` 버튼(`window.print()`, ko/en/ja 번역), 헤더에 `총 약 N자 · 읽는 시간 약 M분`, 각 PART 옆 `약 N자` 표시. `globals.css`의 `@media print`에서 `.print-hide`(버튼·복사 버튼) 숨김, `.print-sheet`를 흰 배경·진한 글씨·A4 여백으로 출력.
 6. **히어로 문구 교정**: `ko.ts` `titleAccent: "방울 소리가"`, `titleAfter: "일러주는"` → “방울 소리가 일러주는”.
 7. **테스트**: `src/lib/ai/__tests__/reportParts.test.ts` 8케이스 추가(총 17/17).
+
+### F. 2026-12-27 ③ v3.5 — 12개월 미니 그래프 · 공유 카드 · 추가 보기 CTA
+1. **`src/lib/report/monthlyChart.ts` (순수 유틸)**: `newYearMeta.monthlyFortunes` 12개를 1~12월로 정렬·0~100 보정, 평균(정수), 최고/주의 달 목록을 계산. 12개월이 빠짐없이 없거나 숫자가 아니면 `null`(그래프만 조용히 생략). `MONTHLY_TAG_COLORS`(BEST `#10b981`, NORMAL 화면 `#64748b`/인쇄 `#94a3b8`, CAUTION `#f97316`).
+2. **`src/components/MonthlyScoreChart.tsx`**: 순수 SVG(viewBox 360×200) 막대 12개 + 평균 점선 + 0/50/100 기준선, 막대 위 점수·아래 `formatMonth` 월 라벨(ko/en/ja), 상단 범례 `최고 / 무난 / 주의` + `평균 N`. 점수 글자는 `paint-order: stroke` 헤일로로 평균선이 지나가도 또렷. `ReportPageClient.tsx` 의 2027 신년운 섹션에서 월별 `<ul>` 바로 위에 배치.
+3. **인쇄 CSS (`globals.css`)**: 기본(다크) `.print-mchart-*` 색 + `@media print` 에서 `.print-monthly-chart` 흰 배경·`1px solid #e2e8f0`·`break-inside/page-break-inside: avoid`·`print-color-adjust: exact`, 막대/점수/월 라벨/평균선/격자/범례를 라이트 팔레트로 덮어씀.
+4. **`src/lib/report/shareCard.ts` (순수 유틸)**: `buildShareCardModel` 이 리포트에서 허용 필드만 골라 담음 — 일주 한자(`庚子`)·한글 라벨(`경자 일주`), 대표 점수(2027 총점 → 궁합 점수 → 재물 점수), 최고/주의 달(월 라벨 조인), 키워드 최대 3개, 브랜드/워터마크. 이름·생년월일시·주문번호·비공개 토큰은 모델에 들어갈 길이 없음. `drawShareCard` 는 Canvas 2D 로 1080×1080 네이비·골드 카드(이중 골드 프레임·로고·일주·점수 링·최고/주의 달 박스·키워드 칩·워터마크)를 그림. 일주/점수/월 데이터가 없는 상품은 해당 영역을 빼고 안전하게 그림.
+5. **`src/components/ShareSummaryCard.tsx`**: 상단 `PDF로 저장` 옆 **`공유 카드 만들기`** 버튼(모달, `print-hide`·`print:hidden`). 모달에서 `document.fonts.ready` 후 Canvas → `toBlob("image/png")` → 미리보기. `이미지 저장`(a[download]), `링크 복사`(`navigator.clipboard.writeText(origin + "/")`, 성공 시 `복사됐어요!` 토스트 — **비공개 리포트 링크·주문번호가 담긴 `/report/토큰` 은 복사하지 않음**), `navigator.share` 지원 기기에서만 `공유하기`(PNG File 공유, `canShare` 미지원 시 텍스트만, 실패 시 안내 토스트). Esc·배경 클릭·닫기 버튼으로 닫힘, blob URL 정리.
+6. **하단 CTA (`ReportPageClient.tsx`)**: `← 처음으로 돌아가기` 위에 `print-hide` 섹션 — 제목 `다른 사람 사주도 궁금하신가요?`, 본문 `배우자·가족·친구 사주나 궁합도 이어서 확인해 보세요.`, 버튼 `궁합 보러 가기`(`/#products`)·`가족·친구 사주 보기`(`/`). en/ja 번역, 할인율·쿠폰 문구 없음.
+7. **i18n (`locales/ko·en·ja.ts`)**: `report.monthlyChart`·`report.shareCard`·`report.nextStep` 키를 세 언어에 동일 구조로 추가(타입 검사로 누락 방지).
+8. **테스트**: `src/lib/report/__tests__/monthlyChart.test.ts` 6케이스 + `shareCard.test.ts` 8케이스(총 78/78).
+
+### G. 2026-12-27 ④ v3.6 — 멀티페이지 분리 · 무료 사주 풀이 강화
+1. **페이지 분리**: `app/page.tsx`(HomeLanding) · `app/preview/page.tsx`(PreviewClient) · `app/products/page.tsx`(ProductsClient). `HomeClient.tsx` 삭제. 각 페이지는 `SiteHeader`+본문+`SiteFooter`, 메타데이터·canonical 추가, `sitemap.ts`에 `/preview`·`/products` 추가.
+2. **공용 헤더 (`SiteHeader.tsx`)**: `usePathname()`으로 현재 페이지 강조(`aria-current`), 모바일(390px)에서도 1줄 유지 위해 폰트·간격 축소(`text-[10px] sm:text-xs`, 브랜드명은 `md` 이상만 표시), `print:hidden`. 푸터에 `무료 사주`·`상품` 링크 추가.
+3. **`src/lib/preview/schema.ts`**: `PreviewContent`(dayMasterTitle·personality·yearOutlook·keywords[3]·strength·caution·actionTip·teaserHook), `PREVIEW_CONTENT_SCHEMAS`(언어별 Zod 길이), `PREVIEW_TARGET_CHARS`, `isPreviewContent`·`isLegacyPreview`·`countPreviewChars`.
+4. **`src/lib/preview/fallback.ts`**: 만세력 사실만으로 4개 카드를 조립하는 결정론적 폴백(일간 10종 성격·일지 본기 십성 10종·오행 최다/최소 조언·2027 세운 천간/지지 십성 문구·키워드 3개·강점/함정·실천 팁, ko/en/ja). ko 805~860자 내외, en ≈1,700자, ja ≈950~980자.
+5. **`api/saju/preview/route.ts`**: 8개 필드 응답 스키마, 프롬프트에 4개 카드 지시·항목별 분량·4기둥 십성 데이터 추가, `maxOutputTokens` 2200/3000/2400, 실패 시 0.7초(`PREVIEW_RETRY_DELAY_MS`) 쉬고 1회 재시도 후 폴백, 캐시 키 **`bangul:preview:cache:v5:{locale}:{sha256}`**(구형 summary 캐시는 무시하고 재생성).
+6. **`PreviewClient.tsx`**: 제출 시 `saveSajuInput`, 마운트 시 `loadSajuInput` → 배너·폼 미리 채움(`BirthInputForm`에 `initialMe`/`initialPartner` prop 추가). `lastPreviewLocaleRef` 를 요청 시작 시점에 기록하고 언어 재조회 effect 를 `previewLoading || showPreviewVideo` 동안 보류해 **en/ja 에서 저장 사주 불러오기 시 API 중복 호출·로딩 중 결과 조기 노출을 방지**. 결과 배너는 결과가 뜨면 숨김.
+7. **`ProductsClient.tsx`**: 단품(SAJU_LIFETIME·NEW_YEAR_2027·WEALTH)/궁합(COMPATIBILITY)/세트(BUNDLE_NY_WEALTH·BUNDLE_ALL ★ 강조) 분류, `#order` 주문 패널(기존 HomeClient 로직 이식), `localStorage` 사주 자동 사용·`다른 생년월일로 입력하기` 전환·복귀, 주문 폼에서 새로 입력한 단품 사주도 저장.
+8. **`ReportPageClient.tsx`**: 하단 CTA `궁합 보러 가기` `/#products`→`/products`, `가족·친구 사주 보기` `/`→`/preview`.
+9. **i18n**: `nav.home`, `home.landing.*`, `home.preview.pageHeading/readingHeading/card*/keywordsLabel/teaser*/saved*/legacyNote`, `home.products.pageHeading/single*/compat*/bundleHighlightBadge/stored*/orderHeading/orderDesc` 를 ko/en/ja 동일 구조로 추가.
+10. **테스트**: `previewSchema.test.ts` 15 + `sajuStorage.test.ts` 8 (총 101/101).
 
 ---
 

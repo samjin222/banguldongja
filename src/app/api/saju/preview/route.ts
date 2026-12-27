@@ -1,13 +1,10 @@
 // src/app/api/saju/preview/route.ts
+// v3.6: 무료 사주 풀이를 4개 카드(성격·2027 흐름·강점/함정·실천 팁, 800~1,200자)로 확장.
+// 응답 `preview` 객체는 { dayMasterTitle, personality, yearOutlook, keywords[3], strength, caution, actionTip, teaserHook }.
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { Type } from "@google/genai";
-import { z } from "zod";
-import {
-  calculateManseryeok,
-  type FiveElement,
-  type SajuResult,
-} from "@/lib/saju/manseryeok";
+import { calculateManseryeok, type SajuResult } from "@/lib/saju/manseryeok";
 import { withSajuPolicy } from "@/lib/saju/policy";
 import {
   extractValidationMessages,
@@ -17,141 +14,94 @@ import { getGenAI, getPreviewModel, isAiConfigured } from "@/lib/ai/gemini";
 import { checkRateLimit, getClientIp, getRedisClient } from "@/lib/http/rateLimit";
 import { normalizeLocale, type Locale } from "@/lib/i18n/config";
 import { ELEMENT_LABELS, translateTenGod } from "@/lib/i18n/saju-terms";
+import {
+  PREVIEW_CONTENT_SCHEMAS,
+  type PreviewContent,
+} from "@/lib/preview/schema";
+import { buildFallbackPreview, ganjiForLocale } from "@/lib/preview/fallback";
 
 export const maxDuration = 60;
 
-interface PreviewOutput {
-  dayMasterTitle: string;
-  summary: string;
-  teaserHook: string;
+/** 503/429 등 일시적 과부하 뒤 짧게 쉬었다가 한 번만 더 시도한다. */
+const PREVIEW_RETRY_DELAY_MS = 700;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** 언어별 무료 맛보기 출력 검증 범위(영어·일본어는 한국어보다 문자 수가 길어지는 점을 반영) */
-const PREVIEW_SCHEMAS: Record<Locale, z.ZodType<PreviewOutput>> = {
-  ko: z.object({
-    dayMasterTitle: z.string().min(4).max(60),
-    summary: z.string().min(60).max(500),
-    teaserHook: z.string().min(10).max(160),
-  }),
-  en: z.object({
-    dayMasterTitle: z.string().min(2).max(120),
-    summary: z.string().min(80).max(1500),
-    teaserHook: z.string().min(10).max(400),
-  }),
-  ja: z.object({
-    dayMasterTitle: z.string().min(2).max(80),
-    summary: z.string().min(50).max(800),
-    teaserHook: z.string().min(8).max(250),
-  }),
-};
-
-const ELEMENT_KO: Record<FiveElement, string> = {
-  wood: "목(木)",
-  fire: "화(火)",
-  earth: "토(土)",
-  metal: "금(金)",
-  water: "수(水)",
-};
-
-const ELEMENT_TRAIT: Record<Locale, Record<FiveElement, string>> = {
-  ko: {
-    wood: "새로운 것을 기획하고 곧게 뻗어 나가는 성장의 기운",
-    fire: "주변을 밝히고 감정을 솔직하게 표현하는 열정의 기운",
-    earth: "중심을 잡고 묵묵히 기반을 다지는 신뢰의 기운",
-    metal: "기준이 분명하고 맺고 끊음이 깔끔한 결단의 기운",
-    water: "깊이 생각하고 유연하게 흐르는 지혜의 기운",
-  },
-  en: {
-    wood: "the growing energy that plans new things and reaches straight upward",
-    fire: "the passionate energy that brightens those around you and expresses feelings honestly",
-    earth: "the trusting energy that keeps you centered and quietly lays a firm foundation",
-    metal: "the decisive energy that knows its standards and cuts cleanly where needed",
-    water: "the wise energy that thinks deeply and flows with flexibility",
-  },
-  ja: {
-    wood: "新しいものを企画し真っすぐ伸びていく成長の気",
-    fire: "周囲を明るく照らし感情を素直に表す情熱の気",
-    earth: "軸を保ち黙々と土台を固める信頼の気",
-    metal: "基準がはっきりしけじめのつけ方がすっきりした決断の気",
-    water: "深く考え柔軟に流れる知恵の気",
-  },
-};
-
-/** 세운 간지 "정미(丁未)"에서 언어별 표기용 한자 부분을 뽑는다 */
-function ganjiForLocale(ganji: string, locale: Locale): string {
-  if (locale === "ko") return ganji;
-  const hanja = ganji.match(/\(([^)]+)\)/)?.[1];
-  return hanja ?? ganji;
+/** 한국어 일간 표기: "갑(甲)" 처럼 한글+한자를 함께 쓴다 */
+function dayStemText(saju: SajuResult): string {
+  const { stem, stemHanja } = saju.pillars.day;
+  return `${stem}(${stemHanja})`;
 }
 
-/** AI 키가 없거나 AI 호출이 실패했을 때 쓰는 규칙 기반 무료 요약 (결정론적 · 언어별) */
-function buildFallbackPreview(saju: SajuResult, locale: Locale): PreviewOutput {
-  const day = saju.pillars.day;
-  const dayEl = day.stemElement;
-  const entries = Object.entries(saju.fiveElements) as [FiveElement, number][];
-  const sortedDesc = [...entries].sort((a, b) => b[1] - a[1]);
-  const sortedAsc = [...entries].sort((a, b) => a[1] - b[1]);
-  const strongest = sortedDesc[0];
-  const weakest = sortedAsc[0];
-  const isNoHour = saju.pillars.hour === null;
-  const yearGanji = ganjiForLocale(saju.targetYearFortune.ganji, locale);
-  const year = saju.targetYearFortune.year;
-
-  if (locale === "en") {
-    const el = ELEMENT_LABELS.en;
-    const hourNote = isNoHour
-      ? "Looking at the six characters (year, month, and day) without the birth hour, "
-      : "Looking at all eight characters of the chart, ";
-    return {
-      dayMasterTitle: `${day.stemHanja}${day.branchHanja} Day Master · ${el[dayEl]} energy`,
-      summary: `${hourNote}your innate Day Master is ${day.stemHanja}, born with the ${el[dayEl]} element, and the main-qi ten god of your day branch ${day.branchHanja} is ${translateTenGod(day.branchTenGod, "en")}. You were born with ${ELEMENT_TRAIT.en[dayEl]}. In your Five Elements balance, ${el[strongest[0]]} is the most plentiful at ${strongest[1]} and ${el[weakest[0]]} is the lowest at ${weakest[1]}. If you trim what is excessive and fill what is lacking through daily habits, your balance will improve.`,
-      teaserHook: `${year} ${yearGanji} brings the flow of ${translateTenGod(saju.targetYearFortune.stemTenGod, "en")} on the heavenly stem and ${translateTenGod(saju.targetYearFortune.branchTenGod, "en")} on the earthly branch. Check the month-by-month flow and your 10-year major luck cycles in the paid reading.`,
-    };
+function pillarLine(
+  label: string,
+  pillar: SajuResult["pillars"]["year"] | null,
+  locale: Locale,
+  dayMaster = false
+): string {
+  if (!pillar) {
+    return locale === "ko" ? "- 시주: 없음(태어난 시각 모름 — 6글자 기준)" : `- Hour pillar: unknown (six-character reading)`;
   }
-
-  if (locale === "ja") {
-    const el = ELEMENT_LABELS.ja;
-    const hourNote = isNoHour
-      ? "出生時刻を除いた6文字（年・月・日）で見ると、"
-      : "四柱8文字で見ると、";
-    return {
-      dayMasterTitle: `${day.stemHanja}${day.branchHanja} 日干 · ${el[dayEl]}の気`,
-      summary: `${hourNote}生まれ持った日干は${day.stemHanja}で五行は${el[dayEl]}、日支${day.branchHanja}の本気の十神は${translateTenGod(day.branchTenGod, "ja")}です。${ELEMENT_TRAIT.ja[dayEl]}を受け継いでいます。五行の分布は${el[strongest[0]]}が${strongest[1]}個で最も多く、${el[weakest[0]]}が${weakest[1]}個で最も少なくなっています。過剰な気は手放し、不足する気を日々の習慣で補うとバランスが整いやすくなります。`,
-      teaserHook: `${year}年 ${yearGanji}年は、天干に${translateTenGod(saju.targetYearFortune.stemTenGod, "ja")}・地支に${translateTenGod(saju.targetYearFortune.branchTenGod, "ja")}の流れが巡ります。有料鑑定で月ごとの流れと10年の大運をご確認ください。`,
-    };
+  const stemTG = dayMaster
+    ? locale === "ko"
+      ? "일간(본원)"
+      : translateTenGod("일간(본원)", locale)
+    : translateTenGod(pillar.tenGod, locale);
+  const branchTG = translateTenGod(pillar.branchTenGod, locale);
+  if (locale === "ko") {
+    return `- ${label}: ${pillar.stem}${pillar.branch} (천간 십성 ${stemTG} / 지지 본기 십성 ${branchTG})`;
   }
-
-  const hourNote = isNoHour
-    ? "태어난 시각을 제외한 6글자를 기준으로 보면"
-    : "사주 8글자를 기준으로 보면";
-
-  const dayMasterTitle = `${day.stem}${day.branch} 일간 · ${ELEMENT_KO[dayEl]}의 기운`;
-  const summary = `${hourNote} 타고난 일간은 ${day.stem}(${ELEMENT_KO[dayEl]})이고, 일지 ${day.branch}의 본기 십성은 ${day.branchTenGod}이에요. ${ELEMENT_TRAIT.ko[dayEl]}을 타고났어요. 오행 분포는 ${ELEMENT_KO[strongest[0]]} ${strongest[1]}개로 가장 넉넉하고 ${ELEMENT_KO[weakest[0]]} ${weakest[1]}개로 가장 적어요. 남는 기운은 덜어내고 부족한 기운은 생활 습관으로 채워 주면 균형이 좋아져요.`;
-  const teaserHook = `${year}년 ${saju.targetYearFortune.ganji}년은 천간 ${saju.targetYearFortune.stemTenGod}·지지 ${saju.targetYearFortune.branchTenGod}의 흐름이에요. 유료 풀이에서 월별 흐름과 10년 대운을 확인해 보세요.`;
-
-  return { dayMasterTitle, summary, teaserHook };
+  return `- ${label}: ${pillar.stemHanja}${pillar.branchHanja} (stem ten god ${stemTG} / branch main-qi ten god ${branchTG})`;
 }
 
+/** 무료 사주 풀이 프롬프트 (ko/en/ja) — 만세력 데이터만을 사실로 삼는다 */
 function buildPreviewPrompt(saju: SajuResult, locale: Locale): string {
   const day = saju.pillars.day;
   const fiveElements = saju.fiveElements;
   const boundaryUncertain =
     saju.boundary.yearBoundaryUncertain || saju.boundary.monthBoundaryUncertain;
-  const dstNote = saju.dstApplied
-    ? (saju.dstPeriodLabel ?? "한국 과거 서머타임")
-    : "";
+  const dstNote = saju.dstApplied ? (saju.dstPeriodLabel ?? "한국 과거 서머타임") : "";
+  const yearGanji = ganjiForLocale(saju.targetYearFortune.ganji, locale);
+  const pillarLabels =
+    locale === "en"
+      ? { year: "Year pillar", month: "Month pillar", day: "Day pillar" }
+      : locale === "ja"
+        ? { year: "年柱", month: "月柱", day: "日柱" }
+        : { year: "년주", month: "월주", day: "일주" };
+  const pillarsText = [
+    pillarLine(pillarLabels.year, saju.pillars.year, locale),
+    pillarLine(pillarLabels.month, saju.pillars.month, locale),
+    pillarLine(pillarLabels.day, saju.pillars.day, locale, true),
+    pillarLine("시주", saju.pillars.hour, locale),
+  ].join("\n");
 
   if (locale === "en") {
     return `
-Write a free-preview summary using ONLY the Manseryeok data below as fact.
-- Language: natural, friendly ENGLISH. Do not use Korean sentences.
-- Tone: warm, clear and encouraging, in the voice of Bangul Dongja.
+You are Bangul Dongja, writing the FREE saju preview for a visitor. Use ONLY the Manseryeok data below as fact.
+Output JSON with these exact keys: dayMasterTitle, personality, yearOutlook, keywords, strength, caution, actionTip, teaserHook.
+
+- Language: natural, warm ENGLISH. No Korean sentences.
+- Voice: bright, friendly and specific — the reader should think "this really sounds like me!"
+- Total length: about 800–1,200 characters.
 - Prohibited: exaggeration, fear-mongering, definitive predictions, asserting 'yongsin'/'sinsal'/'hapchung', mentioning shamanic rituals or talismans.
+- Length per field:
+  · dayMasterTitle: a short nickname for the Day Master (2–6 words)
+  · personality: "Innate personality & temperament" — 2–3 paragraphs separated by \\n\\n, based on the Day Master element, the strongest/weakest elements and the day-branch main-qi ten god. About 550–800 characters.
+  · yearOutlook: "2027, Year of the Fire Goat — the core mood" — how the 2027 annual ten gods relate to this chart and the year's big flow. About 400–650 characters.
+  · keywords: exactly 3 short keywords for 2027 (2–20 characters each, no '#')
+  · strength: "Strength" — a concrete strength from the innate temperament and the strongest element. About 200–350 characters.
+  · caution: "Trap to watch" — where an excess element or a neglected weak element can trip the reader up, plus this year's habit to watch. About 200–350 characters.
+  · actionTip: "One-line advice for today" — 1–2 concrete actions the reader can do right away. About 70–160 characters.
+  · teaserHook: one sentence that makes the reader curious about the paid report (12-month monthly flow, wealth/career timing, major luck cycles).
 - Data:
-Day Master: ${day.stem}${day.branch} (${day.stemHanja}${day.branchHanja}), element ${ELEMENT_LABELS.en[day.stemElement]}
+Day Master: ${day.stemHanja}${day.branchHanja} (${day.stem}${day.branch}), element ${ELEMENT_LABELS.en[day.stemElement]}
 Day branch main-qi ten god: ${translateTenGod(day.branchTenGod, "en")}
+Pillars:
+${pillarsText}
 Five Elements: Wood(${fiveElements.wood}) Fire(${fiveElements.fire}) Earth(${fiveElements.earth}) Metal(${fiveElements.metal}) Water(${fiveElements.water})
-2027 annual fortune: ${ganjiForLocale(saju.targetYearFortune.ganji, "en")} (stem ${translateTenGod(saju.targetYearFortune.stemTenGod, "en")} / branch ${translateTenGod(saju.targetYearFortune.branchTenGod, "en")})
+2027 annual fortune: ${yearGanji} (stem ${translateTenGod(saju.targetYearFortune.stemTenGod, "en")} / branch ${translateTenGod(saju.targetYearFortune.branchTenGod, "en")})
 Hour pillar unknown: ${saju.inputNormalized.isTimeUnknown}
 Solar-term boundary uncertainty: year(${saju.boundary.yearBoundaryUncertain}), month(${saju.boundary.monthBoundaryUncertain})
 ${boundaryUncertain ? "- The birth date may fall on a solar-term boundary, so mention in one short sentence that the month (or year) pillar could differ." : ""}
@@ -162,15 +112,29 @@ ${saju.dstApplied ? `- Korean daylight saving time was in effect at birth (${dst
 
   if (locale === "ja") {
     return `
-下の万歳暦データのみを事実として、無料お試しの要約を書いてください。
+パンウルドンジャとして、訪問者向けの無料四柱推命お試しを書いてください。下の万歳暦データのみを事実として扱ってください。
+出力は次のキーを持つ JSON にしてください：dayMasterTitle, personality, yearOutlook, keywords, strength, caution, actionTip, teaserHook。
+
 - 言語：自然で親しみやすい日本語。韓国語の文は使わないでください。
-- 語調：パンウルドンジャの明るく親しみやすい丁寧な「です・ます」体。
+- 語調：明るく親しみやすい丁寧な「です・ます」体。「あ、本当に自分のことみたい」と思える具体性で。
+- 全体の分量：800〜1,200字程度。
 - 禁止：誇張、恐怖の煽り、断定的な予言、「用神」「神殺」「合冲」の断定、お祓い・お札への言及。
+- 項目ごとの分量：
+  · dayMasterTitle：日干をたとえた短い呼び名（10〜20文字）
+  · personality：「生まれ持った性格と気質」— 日干の五行・最も多い/少ない五行・日支の本気の十神を根拠に2〜3段落（段落の間は \\n\\n）。250〜350字。
+  · yearOutlook：「2027 丁未年の核心ムード」— 2027年の歳運（天干・地支の十神）と自分の四柱の関係、今年の大きな流れ。200〜300字。
+  · keywords：2027年を貫くキーワード3つ（各2〜12文字、#なし）
+  · strength：「強み」— 生まれ持った気質と強い五行から出る具体的な強み。120〜180字。
+  · caution：「気をつけたい落とし穴」— 強く出すぎる気・不足する気、今年特に気をつける習慣。120〜180字。
+  · actionTip：「今日のひとことアドバイス」— すぐ実践できる具体的な行動1〜2文。
+  · teaserHook：有料レポート（12か月の月別の流れ・金運/仕事のタイミング・大運）への興味を開く1文。
 - データ：
-日干：${day.stem}${day.branch}（${day.stemHanja}${day.branchHanja}）、五行 ${ELEMENT_LABELS.ja[day.stemElement]}
+日干：${day.stemHanja}${day.branchHanja}（${day.stem}${day.branch}）、五行 ${ELEMENT_LABELS.ja[day.stemElement]}
 日支の本気の十神：${translateTenGod(day.branchTenGod, "ja")}
+四柱：
+${pillarsText}
 五行の分布：木(${fiveElements.wood}) 火(${fiveElements.fire}) 土(${fiveElements.earth}) 金(${fiveElements.metal}) 水(${fiveElements.water})
-2027年の歳運：${ganjiForLocale(saju.targetYearFortune.ganji, "ja")}（天干 ${translateTenGod(saju.targetYearFortune.stemTenGod, "ja")} / 地支 ${translateTenGod(saju.targetYearFortune.branchTenGod, "ja")}）
+2027年の歳運：${yearGanji}（天干 ${translateTenGod(saju.targetYearFortune.stemTenGod, "ja")} / 地支 ${translateTenGod(saju.targetYearFortune.branchTenGod, "ja")}）
 時柱不明：${saju.inputNormalized.isTimeUnknown}
 節気境界の不確実性：年柱(${saju.boundary.yearBoundaryUncertain})、月柱(${saju.boundary.monthBoundaryUncertain})
 ${boundaryUncertain ? "- 節気の境界日生まれのため、月柱（または年柱）が変わる可能性があることを1文で短く案内してください。" : ""}
@@ -180,12 +144,25 @@ ${saju.dstApplied ? `- 出生当時は韓国のサマータイム（夏時間）
   }
 
   return `
-아래 만세력 데이터만을 사실로 삼아 무료 맛보기 요약을 작성하세요.
-- 말투: 방울동자의 맑고 친근한 해요체
-- 금지: 과장, 공포 유발, 확정적 예언, '용신'·'신살'·'합충' 단정, 굿·부적 언급
+아래 만세력 데이터만을 사실로 삼아 방문자용 '무료 사주 풀이'를 작성하세요.
+출력은 다음 키를 가진 JSON 이어야 합니다: dayMasterTitle, personality, yearOutlook, keywords, strength, caution, actionTip, teaserHook.
+
+- 말투: 방울동자의 맑고 친근한 해요체. 독자가 "어, 진짜 내 얘기 같네!" 하고 느낄 만큼 구체적으로.
+- 전체 분량: 800~1,200자.
+- 금지: 과장, 공포 유발, 확정적 예언, '용신'·'신살'·'합충' 단정, 굿·부적 언급.
+- 항목별 분량:
+  · dayMasterTitle: 일간을 비유한 짧은 별명 (4~30자)
+  · personality: '타고난 성격 & 기질' — 일간의 기운, 가장 많고 적은 오행, 일지 본기 십성을 근거로 2~3문단(문단 사이는 \\n\\n). 250~350자.
+  · yearOutlook: '2027 정미년 핵심 분위기' — 2027 세운의 천간·지지 십성과 내 사주의 관계, 올해의 큰 흐름. 200~300자.
+  · keywords: 2027년을 관통하는 핵심 키워드 3개 (각 2~12자, '#' 없이)
+  · strength: '강점' — 타고난 기질과 강한 오행에서 나오는 구체적인 강점. 120~180자.
+  · caution: '조심할 함정' — 넘치는 기운과 부족한 기운에서 생기는 함정, 올해 특히 조심할 습관. 120~180자.
+  · actionTip: '오늘의 한 줄 조언' — 바로 실천할 수 있는 구체적인 행동 1~2문장. 40~90자.
+  · teaserHook: 유료 리포트(12개월 월별 흐름·재물/직업 타이밍·대운)가 궁금해지는 1문장.
 - 데이터:
-일간: ${day.stem}${day.branch}(${day.stemHanja}${day.branchHanja})
-일지 본기 십성: ${day.branchTenGod}
+일간: ${dayStemText(saju)}${saju.pillars.day.branch} (일지 본기 십성 ${day.branchTenGod})
+사주 원국:
+${pillarsText}
 오행 분포: 목(${fiveElements.wood}) 화(${fiveElements.fire}) 토(${fiveElements.earth}) 금(${fiveElements.metal}) 수(${fiveElements.water})
 2027 세운: ${saju.targetYearFortune.ganji} (천간 ${saju.targetYearFortune.stemTenGod} / 지지 ${saju.targetYearFortune.branchTenGod})
 시주 미상 여부: ${saju.inputNormalized.isTimeUnknown}
@@ -198,46 +175,67 @@ ${saju.dstApplied ? `- 출생 당시는 한국 서머타임(일광절약시간�
 
 const PREVIEW_SCHEMA_DESCRIPTIONS: Record<
   Locale,
-  { dayMasterTitle: string; summary: string; teaserHook: string }
+  Omit<PreviewContent, "keywords"> & { keywords: string }
 > = {
   ko: {
     dayMasterTitle: "일간을 비유한 짧은 별명 (4~30자)",
-    summary: "타고난 기질과 오행 균형 핵심 요약 3~4문장 (120~260자)",
-    teaserHook: "2027년 흐름이나 재물·인연에 대한 궁금증을 여는 1문장",
+    personality:
+      "타고난 성격 & 기질. 일간·오행 분포·일지 십성을 근거로 2~3문단(문단 사이 \\n\\n), 250~350자",
+    yearOutlook:
+      "2027 정미년 핵심 분위기. 세운 천간·지지 십성과 내 사주의 관계, 올해의 큰 흐름 200~300자",
+    keywords: "2027년을 관통하는 핵심 키워드 정확히 3개 (각 2~12자)",
+    strength: "강점. 타고난 기질과 강한 오행에서 나오는 구체적 강점 120~180자",
+    caution: "조심할 함정. 넘치거나 부족한 오행, 올해 조심할 습관 120~180자",
+    actionTip: "오늘의 한 줄 조언. 바로 해 볼 수 있는 구체적 행동 1~2문장 40~90자",
+    teaserHook: "유료 리포트로 이어지는 1문장",
   },
   en: {
     dayMasterTitle: "A short nickname for the Day Master (2-6 words)",
-    summary:
-      "Core summary of innate temperament and Five Elements balance, 3-4 sentences (about 350-700 characters)",
-    teaserHook:
-      "One sentence that opens curiosity about the 2027 flow, wealth, or relationships",
+    personality:
+      "Innate personality & temperament in 2-3 paragraphs separated by \\n\\n, 550-800 characters",
+    yearOutlook:
+      "Core mood of the 2027 Fire Goat year — how the annual ten gods relate to this chart, 400-650 characters",
+    keywords: "Exactly 3 short keywords for 2027 (no '#')",
+    strength: "A concrete strength from the innate temperament and strongest element, 200-350 characters",
+    caution: "A trap to watch from excess or neglected elements this year, 200-350 characters",
+    actionTip: "One or two concrete actions for today, 70-160 characters",
+    teaserHook: "One sentence that opens curiosity about the paid report",
   },
   ja: {
     dayMasterTitle: "日干をたとえた短い呼び名（10〜20文字）",
-    summary: "生まれ持った気質と五行バランスの要点 3〜4文（180〜320字）",
-    teaserHook: "2027年の流れや金運・ご縁への興味を開く1文",
+    personality:
+      "生まれ持った性格と気質。日干・五行・日支十神を根拠に2〜3段落（\\n\\n区切り）、250〜350字",
+    yearOutlook: "2027 丁未年の核心ムード。歳運と四柱の関係、今年の大きな流れ 200〜300字",
+    keywords: "2027年を貫くキーワードちょうど3つ（#なし）",
+    strength: "強み。生まれ持った気質と強い五行から出る具体的な強み 120〜180字",
+    caution: "気をつけたい落とし穴。強く出すぎる気・不足する気、今年の注意点 120〜180字",
+    actionTip: "今日のひとことアドバイス。すぐ実践できる行動1〜2文",
+    teaserHook: "有料レポートへの興味を開く1文",
   },
 };
 
-/** Gemini 빠른 모델(getPreviewModel) 호출 → JSON.parse → zod 검증. 실패 시 1회 재시도 후 null. */
+/** Gemini 빠른 모델(getPreviewModel) 호출 → JSON.parse → zod 검증. 실패 시 짧게 쉬고 1회 재시도 후 null. */
 async function tryGenerateAiPreview(
   saju: SajuResult,
   locale: Locale
-): Promise<PreviewOutput | null> {
+): Promise<PreviewContent | null> {
   if (!isAiConfigured()) return null;
 
   const prompt = buildPreviewPrompt(saju, locale);
   const descriptions = PREVIEW_SCHEMA_DESCRIPTIONS[locale];
-  const schema = PREVIEW_SCHEMAS[locale];
+  const schema = PREVIEW_CONTENT_SCHEMAS[locale];
 
   for (let attempt = 1; attempt <= 2; attempt++) {
+    if (attempt > 1) {
+      await sleep(PREVIEW_RETRY_DELAY_MS);
+    }
     try {
       const response = await getGenAI().models.generateContent({
         // 무료 맛보기는 빠른 응답이 우선 — 기본 gemini-3.5-flash-lite, GEMINI_PREVIEW_MODEL로 교체 가능
         model: getPreviewModel(),
         contents: prompt,
         config: {
-          maxOutputTokens: locale === "ko" ? 800 : 1200,
+          maxOutputTokens: locale === "ko" ? 2200 : locale === "en" ? 3000 : 2400,
           temperature: 0.7,
           thinkingConfig: {
             thinkingBudget: 0,
@@ -250,17 +248,56 @@ async function tryGenerateAiPreview(
                 type: Type.STRING,
                 description: descriptions.dayMasterTitle,
               },
-              summary: {
+              personality: {
                 type: Type.STRING,
-                description: descriptions.summary,
+                description: descriptions.personality,
+              },
+              yearOutlook: {
+                type: Type.STRING,
+                description: descriptions.yearOutlook,
+              },
+              keywords: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+                description: descriptions.keywords,
+              },
+              strength: {
+                type: Type.STRING,
+                description: descriptions.strength,
+              },
+              caution: {
+                type: Type.STRING,
+                description: descriptions.caution,
+              },
+              actionTip: {
+                type: Type.STRING,
+                description: descriptions.actionTip,
               },
               teaserHook: {
                 type: Type.STRING,
                 description: descriptions.teaserHook,
               },
             },
-            propertyOrdering: ["dayMasterTitle", "summary", "teaserHook"],
-            required: ["dayMasterTitle", "summary", "teaserHook"],
+            propertyOrdering: [
+              "dayMasterTitle",
+              "personality",
+              "yearOutlook",
+              "keywords",
+              "strength",
+              "caution",
+              "actionTip",
+              "teaserHook",
+            ],
+            required: [
+              "dayMasterTitle",
+              "personality",
+              "yearOutlook",
+              "keywords",
+              "strength",
+              "caution",
+              "actionTip",
+              "teaserHook",
+            ],
           },
         },
       });
@@ -340,16 +377,19 @@ export async function POST(request: Request) {
 
     const normalizedInput = withSajuPolicy(parsed.data);
     const redis = getRedisClient();
-    // 캐시 키에 언어를 포함해 언어가 섞이지 않게 한다(v3: 다국어 도입).
+    // 캐시 키 v5: v4 이전의 "2~3줄 짧은 요약" 캐시가 섞이지 않도록 버전을 올린다(v3.6).
+    // (v5 키는 locale + 정규화 입력 + 구조화 풀이 스키마 버전을 함께 반영)
     const cacheKey =
-      `bangul:preview:cache:v4:${locale}:` +
+      `bangul:preview:cache:v5:${locale}:` +
       crypto.createHash("sha256").update(JSON.stringify(normalizedInput)).digest("hex");
 
     // 3. Redis 24시간 캐시 조회 (AI 요약이 성공했던 결과만 캐시)
     if (redis) {
       try {
         const cached = await redis.get<Record<string, unknown>>(cacheKey);
-        if (cached) {
+        // 구형(summary) 캐시가 섞여 들어온 경우는 새 풀이를 다시 만든다.
+        const cachedPreview = cached && typeof cached === "object" ? cached.preview : null;
+        if (cached && cachedPreview && "personality" in (cachedPreview as object)) {
           return NextResponse.json(cached);
         }
       } catch (cacheErr) {
@@ -360,9 +400,9 @@ export async function POST(request: Request) {
     // 4. 만세력 엔진 v2 계산 (SajuInputError 발생 시 catch에서 400 처리)
     const saju = calculateManseryeok(normalizedInput);
 
-    // 5. 무료 맛보기 요약 — AI 키가 없거나 실패하면 규칙 기반 기본 문구로 폴백
+    // 5. 무료 사주 풀이 — AI 키가 없거나 실패하면 규칙 기반 4개 카드 폴백
     const aiPreview = await tryGenerateAiPreview(saju, locale);
-    const preview = aiPreview ?? buildFallbackPreview(saju, locale);
+    const preview: PreviewContent = aiPreview ?? buildFallbackPreview(saju, locale);
     const previewSource: "AI" | "RULE" = aiPreview ? "AI" : "RULE";
 
     const resultPayload = {

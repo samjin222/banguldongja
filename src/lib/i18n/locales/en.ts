@@ -3,9 +3,10 @@ import type { Messages } from "./ko";
 
 export const en: Messages = {
   nav: {
-    preview: "Free preview",
-    products: "Readings",
-    lookup: "My reading",
+    home: "Home",
+    preview: "Free saju",
+    products: "Products",
+    lookup: "My report",
     languageLabel: "Choose language",
   },
   header: {
@@ -51,6 +52,25 @@ export const en: Messages = {
       trust4: "✓ Past Korean daylight saving auto-corrected",
       imageAlt: "Bangul Dongja, a cute little monk holding a bell and a fan",
     },
+    landing: {
+      subcopy:
+        "Enter your birth date and time once — see your accurate saju chart and your 2027 flow, free.",
+      ctaPreview: "See my free saju first",
+      ctaProducts: "View paid reports",
+      trustHeading: "Three things Bangul Dongja stands by",
+      trust1: "Astronomical Manseryeok engine",
+      trust2: "Past Korean DST auto-corrected",
+      trust3: "Korean · English · Japanese",
+      stepsHeading: "How it works",
+      step1Title: "Enter your birth details",
+      step1Body: "Solar or lunar, plus your birth hour — just once.",
+      step2Title: "Read the free saju",
+      step2Body: "Your chart, Five Elements, and four free reading cards open right away.",
+      step3Title: "Pick a paid report",
+      step3Body: "New-year, lifetime, wealth, or compatibility — pay only for what you want.",
+      disclaimer:
+        "All readings on this site are AI-generated fortune content for reference only and do not replace medical, legal, or investment advice.",
+    },
     preview: {
       heading: "See your saju chart and Five Elements for free",
       desc: "Our Manseryeok engine precisely calculates your four pillars and Five Elements balance. You can read the key summary without paying.",
@@ -84,6 +104,39 @@ export const en: Messages = {
       dstDateOnlyNote:
         "Your birth date falls within a past daylight saving period. Enter your birth time and we'll also apply the −60 min correction.",
       basisLine: "Basis: true solar time −32 min · next-day Zi hour · DST auto-detected",
+      // ── v3.6: free saju page (/preview) & four-card reading ──
+      pageBadge: "Free saju",
+      pageHeading: "See your free saju first",
+      pageDesc:
+        "Enter your birth date and time, and our Manseryeok engine computes your four pillars and Five Elements, then reads four free cards right away. No payment needed.",
+      readingHeading: "Your free saju reading",
+      cardPersonality: "Innate personality & temperament",
+      cardPersonalitySub: "Your core grain — Day Master, elements, ten gods",
+      cardYearOutlook: "2027, Year of the Fire Goat — core mood",
+      cardYearOutlookSub: "How this year's luck meets your chart",
+      keywordsLabel: "Key words",
+      cardStrengthCaution: "Strength vs. trap to watch",
+      cardStrength: "Strength",
+      cardCaution: "Trap to watch",
+      cardActionTip: "One-line advice for today",
+      cardActionTipSub: "A simple practice you can start now",
+      teaserBadge: "Coming in the paid report",
+      teaserTitle: "Four things that open in the paid report",
+      teaserSub: "The next chapter of what you just read is waiting.",
+      teaserItem1: "12-month fortune graph",
+      teaserItem2: "Golden timing for wealth, work & career moves",
+      teaserItem3: "Early, mid & later life and 30-year luck cycles",
+      teaserItem4: "Personal luck-boosting habits + PDF to keep",
+      teaserLock: "Locked",
+      teaserCta: "See the full report →",
+      teaserNote: "One payment per reading · 90-day access · No sign-up",
+      savedHint: "The birth details you entered last time are saved on this device.",
+      savedLoad: "Open the saved chart now",
+      savedClear: "Clear saved details",
+      savedForProducts: "Your birth details carry over to the Products page for checkout.",
+      newReading: "Try another birth date",
+      legacyNote: "This is an older, shorter summary.",
+      summarySectionTitle: "Innate temperament summary",
     },
     products: {
       heading: "Bangul Dongja core readings",
@@ -96,6 +149,21 @@ export const en: Messages = {
       promoNote:
         "Prices shown are launch specials (VAT included). The offer runs until {date}; the amount charged is the sale price at the time of order.",
       promoUntilNotice: "further notice",
+      // ── v3.6: products page (/products) ──
+      pageHeading: "Paid saju reports",
+      pageDesc:
+        "After your free saju, pick only the readings you want · one payment each · 90-day access · no sign-up",
+      singleHeading: "Single readings",
+      singleDesc: "Go deep on one topic at a time",
+      compatHeading: "Compatibility reading",
+      compatDesc: "Read two charts together — our popular reading",
+      bundleHighlightBadge: "Most popular",
+      storedTitle: "Your free preview chart is saved",
+      storedBody:
+        "You can check out with it right away. Haven't seen the free saju yet?",
+      storedPreviewLink: "Open the free saju again",
+      orderHeading: "Order & checkout",
+      orderDesc: "Pick a reading and the birth-date step and payment appear here.",
     },
     order: {
       selected: "Selected reading",
@@ -352,6 +420,36 @@ export const en: Messages = {
     dstPartnerPrefix: "Partner · ",
     basisLine: "Basis: true solar time −32 min · next-day Zi hour · DST auto-detected",
     partnerChartTitle: "Partner's Saju Chart (Manseryeok)",
+    monthlyChart: {
+      title: "12-month fortune at a glance",
+      avg: "Avg {score}",
+      legend: { BEST: "Best", NORMAL: "Steady", CAUTION: "Caution" },
+    },
+    shareCard: {
+      button: "Create share card",
+      title: "One-page summary card",
+      hint: "No name, birth date, or order number — only your day pillar and highlights.",
+      saveImage: "Save image",
+      copyLink: "Copy link",
+      copied: "Copied!",
+      native: "Share",
+      nativeFallback: "On this device, use Save image or Copy link instead.",
+      close: "Close",
+      imageAlt: "Bangul Dongja saju summary card",
+      brand: "Bangul Dongja",
+      tagline: "AI Saju",
+      watermark: "Bangul Dongja · AI Saju",
+      dayPillar: "Day pillar",
+      scoreNewYear: "2027 total score",
+      scoreCompatibility: "Compatibility score",
+      scoreWealth: "Wealth score",
+    },
+    nextStep: {
+      title: "Curious about someone else's saju too?",
+      body: "Continue with a compatibility reading for your spouse, family, or friends, or check their saju as well.",
+      compat: "See compatibility reading",
+      family: "Family & friends' readings",
+    },
   },
   legal: {
     terms: {

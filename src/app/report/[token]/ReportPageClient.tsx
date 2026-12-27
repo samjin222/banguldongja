@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import VideoLoadingOverlay from "@/components/VideoLoadingOverlay";
 import SajuChartCard from "@/components/SajuChartCard";
+import MonthlyScoreChart from "@/components/MonthlyScoreChart";
+import ShareSummaryCard from "@/components/ShareSummaryCard";
 import { BIZ_INFO, actualOrUndefined } from "@/lib/config/bizInfo";
 import { getLocalizedProductTitle } from "@/lib/config/products";
 import type { SajuResult } from "@/lib/saju/manseryeok";
@@ -353,6 +355,7 @@ export default function ReportPageClient({ token }: { token: string }) {
         >
           {t.report.backToHome}
         </Link>
+        <ShareSummaryCard report={report} chart={meChart} />
         <button
           type="button"
           onClick={handlePrint}
@@ -491,6 +494,8 @@ export default function ReportPageClient({ token }: { token: string }) {
               <span className="print-score-unit text-xs font-medium text-slate-400"> / 100</span>
             </p>
           </div>
+          {/* v3.5: 12개월 카드 리스트 바로 위 — 순수 SVG 미니 그래프(막대 12개 + 평균 점선) */}
+          <MonthlyScoreChart monthlyFortunes={report.newYearMeta.monthlyFortunes} className="mb-4 mt-4" />
           <ul className="mt-4 space-y-2">
             {report.newYearMeta.monthlyFortunes.map((m) => (
               <li key={m.month} className="print-month rounded-xl bg-slate-950/70 p-3">
@@ -611,6 +616,31 @@ export default function ReportPageClient({ token }: { token: string }) {
             <dd className="print-value mt-1 font-semibold">{report.luckyGuide.habit}</dd>
           </div>
         </dl>
+      </section>
+
+      {/* v3.5: 하단 「다른 사람 사주도 궁금하신가요?」 추가 보기 CTA (인쇄/PDF에서는 숨김) */}
+      <section
+        className="print-hide mt-6 rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/15 via-slate-900 to-slate-900 p-5"
+        data-testid="report-next-step-cta"
+      >
+        <p className="print-amber-title text-sm font-bold text-amber-200">{t.report.nextStep.title}</p>
+        <p className="print-body mt-1.5 text-xs leading-5 text-slate-300">{t.report.nextStep.body}</p>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <Link
+            href="/products"
+            data-testid="cta-compat"
+            className="rounded-xl bg-amber-500 px-3 py-3 text-center text-xs font-bold text-slate-950 transition hover:bg-amber-400 active:scale-[0.98]"
+          >
+            {t.report.nextStep.compat}
+          </Link>
+          <Link
+            href="/preview"
+            data-testid="cta-family"
+            className="rounded-xl border border-amber-400/40 bg-slate-800/80 px-3 py-3 text-center text-xs font-bold text-amber-200 transition hover:bg-slate-700/80 active:scale-[0.98]"
+          >
+            {t.report.nextStep.family}
+          </Link>
+        </div>
       </section>
 
       {/* 하단 처음으로 돌아가기 · PDF 저장/인쇄 버튼 (인쇄 시 숨김) */}
