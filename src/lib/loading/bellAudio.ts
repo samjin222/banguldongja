@@ -90,7 +90,7 @@ export interface BellArpeggioOptions {
   volume?: number;
 }
 
-/** 여러 방울을 아르페지오로 잇달아 울린다(환영 차임 · 완료 피날레). */
+/** 여러 방울을 아르페지오로 잇달아 울린다(환영 차임). */
 export function playBellArpeggio(
   indices: readonly number[],
   opts: BellArpeggioOptions = {}
@@ -102,5 +102,71 @@ export function playBellArpeggio(
   indices.forEach((index, order) => {
     playBrassTone(ctx, getBellFrequency(index), order * step, volume);
   });
+  return true;
+}
+
+// 우아한 전통 놋쇠/범종 공명("촹~") 배음 — 날카로운 고음을 덜어내고 깊고 은은한 여운을 남긴다.
+const RESONANCE_PARTIALS = [
+  { ratio: 0.5, gain: 0.42, decay: 2.0 },
+  { ratio: 1.0, gain: 1.0, decay: 1.9 },
+  { ratio: 1.5, gain: 0.24, decay: 1.35 },
+  { ratio: 2.008, gain: 0.34, decay: 1.2 },
+  { ratio: 2.756, gain: 0.12, decay: 0.72 },
+] as const;
+
+function playResonanceStrike(
+  ctx: AudioContext,
+  baseFreq: number,
+  startOffset: number,
+  volume: number,
+  decayScale = 1
+): void {
+  const t0 = ctx.currentTime + Math.max(0, startOffset);
+  const filter = ctx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(1650, t0);
+  filter.frequency.exponentialRampToValueAtTime(620, t0 + 1.8 * decayScale);
+
+  const master = ctx.createGain();
+  master.gain.setValueAtTime(0.0001, t0);
+  master.gain.linearRampToValueAtTime(volume, t0 + 0.022);
+  master.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.05 * decayScale);
+
+  filter.connect(master);
+  master.connect(ctx.destination);
+
+  for (const partial of RESONANCE_PARTIALS) {
+    const osc = ctx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(baseFreq * partial.ratio, t0);
+
+    const voice = ctx.createGain();
+    voice.gain.setValueAtTime(0.0001, t0);
+    voice.gain.linearRampToValueAtTime(partial.gain, t0 + 0.014);
+    voice.gain.exponentialRampToValueAtTime(0.0001, t0 + partial.decay * decayScale);
+
+    osc.connect(voice);
+    voice.connect(filter);
+    osc.start(t0);
+    osc.stop(t0 + partial.decay * decayScale + 0.06);
+  }
+}
+
+export interface FinaleResonanceOptions {
+  volume?: number;
+}
+
+/**
+ * 완료 피날레 전용 전통 놋쇠 방울 공명("촹~ 촹~ 촹~").
+ * 경박한 고음 아르페지오 대신, 낮고 풍성한 화음 세 번이 2.5초 피날레에 맞춰 잔잔히 퍼진다.
+ */
+export function playFinaleResonance(opts: FinaleResonanceOptions = {}): boolean {
+  const ctx = unlockBellAudio();
+  if (!ctx) return false;
+  const vol = opts.volume ?? 0.22;
+  playResonanceStrike(ctx, 523.25, 0.0, vol * 0.85, 0.92); // C5 — 첫 번째 촹~
+  playResonanceStrike(ctx, 659.25, 0.72, vol * 0.95, 0.96); // E5 — 두 번째 촹~
+  playResonanceStrike(ctx, 783.99, 1.44, vol * 1.05, 1.08); // G5 — 마지막 촹~~~ (여운)
+  playResonanceStrike(ctx, 392.0, 1.44, vol * 0.55, 1.12); // G4 저음 받침
   return true;
 }

@@ -26,12 +26,11 @@ const BELL_POINTS = [
   { x: 378, y: 46 }, // 7 알카이드(요광)
 ] as const;
 
-// 국자 테두리(1-2-3-4-1)와 자루(4-5-6-7)를 잇는 별자리 선.
+// 1→2→3→4→5→6→7 순서대로 깔끔하게 잇는 연결선 (1-4 교차선 제거).
 const CONSTELLATION_SEGMENTS: readonly (readonly [number, number])[] = [
   [0, 1],
   [1, 2],
   [2, 3],
-  [0, 3],
   [3, 4],
   [4, 5],
   [5, 6],

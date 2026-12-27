@@ -29,14 +29,15 @@ describe("칠성방울 상수와 점등 개수", () => {
     expect(BELL_LIT_THRESHOLDS[6]).toBeLessThan(100);
   });
 
-  it("진행률 0%에서는 꺼져 있고 진행률에 따라 1번부터 순서대로 켜진다", () => {
+  it("진행률 0%에서는 꺼져 있고 진행률에 따라 1번부터 순서대로(30% 여유 있게) 켜진다", () => {
     expect(getLitBellCount(0)).toBe(0);
-    expect(getLitBellCount(3.9)).toBe(0);
-    expect(getLitBellCount(4)).toBe(1);
-    expect(getLitBellCount(13)).toBe(1);
-    expect(getLitBellCount(15)).toBe(2);
-    expect(getLitBellCount(75)).toBe(6); // 10초(75%) 시점: 다수 점등
-    expect(getLitBellCount(78)).toBe(7); // 대기 구간에서 7번째 방울까지
+    expect(getLitBellCount(5.9)).toBe(0);
+    expect(getLitBellCount(6)).toBe(1);
+    expect(getLitBellCount(18)).toBe(1);
+    expect(getLitBellCount(19)).toBe(2);
+    expect(getLitBellCount(75)).toBe(5); // 10초(75%) 시점: 5개 점등
+    expect(getLitBellCount(76)).toBe(6);
+    expect(getLitBellCount(86)).toBe(7); // 대기 구간에서 7번째 방울 완성
     expect(getLitBellCount(99)).toBe(7);
     expect(getLitBellCount(100)).toBe(7);
   });
@@ -227,7 +228,7 @@ describe("금빛 먼지 파티클 생성", () => {
 });
 
 describe("완료 피날레 시간", () => {
-  it("완료 공명과 대사가 충분히 보이도록 1.5초(1500ms) 유지한다", () => {
-    expect(FINALE_DURATION_MS).toBe(1500);
+  it("완료 공명과 대사가 충분히 보이도록 2.5초(2500ms) 유지한다", () => {
+    expect(FINALE_DURATION_MS).toBe(2500);
   });
 });

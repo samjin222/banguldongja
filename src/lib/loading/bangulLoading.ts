@@ -5,10 +5,10 @@
 export const CHILSEONG_BELL_COUNT = 7;
 
 /**
- * 진행률(0~100)에서 1번~7번 방울이 차례로 점등되는 임계값.
- * 10초(75%) 시점에 6개, 대기 구간(78% ≈ 12~13초)에 7번째 방울까지 켜진다.
+ * 진행률(0~100)에서 1번~7번 방울이 차례로 점등되는 임계값 (v3.16: 약 30% 여유 있게 조정).
+ * 10초(75%) 시점에 5개, 대기 구간(76~86%)에서 6·7번째 방울이 차분히 완성된다.
  */
-export const BELL_LIT_THRESHOLDS = [4, 14, 27, 40, 53, 66, 78] as const;
+export const BELL_LIT_THRESHOLDS = [6, 19, 34, 49, 63, 76, 86] as const;
 
 /** 4단계 의식(① 원국 열기 → ② 오행 살피기 → ③ 대운·2027 훑기 → ④ 문장 봉인)의 구간 경계. */
 export const RITUAL_STAGE_BOUNDS = [0, 25, 50, 78, 100] as const;
@@ -188,5 +188,5 @@ export function createDustParticles(count = 20, seed = 20270301): DustParticle[]
   }));
 }
 
-/** 완료 피날레 유지 시간(ms). 7개 칠성방울이 함께 울리고 완료 대사가 또렷이 보이도록 1.5초 유지한다. */
-export const FINALE_DURATION_MS = 1500;
+/** 완료 피날레 유지 시간(ms). 7개 칠성방울이 우아하게 3번 공명(촹~ 촹~ 촹~)하도록 2.5초 유지한다. */
+export const FINALE_DURATION_MS = 2500;

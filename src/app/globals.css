@@ -956,26 +956,34 @@ body {
   }
 }
 
-/* 완료 순간: 칠성방울 7개가 1.5초 동안 함께 황금빛으로 울리며 공명 */
+/* 완료 순간: 칠성방울 7개가 2.5초 동안 "촹~ 촹~ 촹~" 세 번 우아하게 공명 */
 .bl-bell-finale {
-  animation: blBellFinale 1.4s ease-in-out calc(var(--bl-i, 0) * 0.04s) both;
+  animation: blBellFinale 2.35s ease-in-out calc(var(--bl-i, 0) * 0.045s) both;
 }
 @keyframes blBellFinale {
   0% {
     transform: scale(1) rotate(0deg);
     filter: drop-shadow(0 0 5px rgba(246, 223, 159, 0.75));
   }
-  20% {
-    transform: scale(1.2) rotate(8deg);
+  12% {
+    transform: scale(1.18) rotate(7deg);
     filter: drop-shadow(0 0 16px rgba(255, 240, 180, 1));
   }
-  40% {
-    transform: scale(1.1) rotate(-6deg);
-    filter: drop-shadow(0 0 12px rgba(255, 236, 170, 0.95));
+  26% {
+    transform: scale(1.06) rotate(-4deg);
+    filter: drop-shadow(0 0 10px rgba(255, 236, 170, 0.9));
   }
-  65% {
-    transform: scale(1.16) rotate(4deg);
-    filter: drop-shadow(0 0 15px rgba(255, 240, 180, 1));
+  42% {
+    transform: scale(1.2) rotate(6deg);
+    filter: drop-shadow(0 0 18px rgba(255, 242, 190, 1));
+  }
+  58% {
+    transform: scale(1.08) rotate(-3deg);
+    filter: drop-shadow(0 0 11px rgba(255, 236, 170, 0.92));
+  }
+  74% {
+    transform: scale(1.22) rotate(5deg);
+    filter: drop-shadow(0 0 20px rgba(255, 246, 200, 1));
   }
   100% {
     transform: scale(1.06) rotate(0deg);
@@ -983,17 +991,26 @@ body {
   }
 }
 .bl-finale-flash {
-  animation: blFinaleFlash 1.45s ease-out both;
+  animation: blFinaleFlash 2.4s ease-out both;
 }
 @keyframes blFinaleFlash {
   0% {
     opacity: 0;
   }
-  20% {
-    opacity: 0.9;
+  14% {
+    opacity: 0.7;
   }
-  55% {
-    opacity: 0.55;
+  30% {
+    opacity: 0.25;
+  }
+  45% {
+    opacity: 0.78;
+  }
+  62% {
+    opacity: 0.3;
+  }
+  76% {
+    opacity: 0.92;
   }
   100% {
     opacity: 0;

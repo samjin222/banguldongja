@@ -25,6 +25,7 @@ import {
 import {
   playBellArpeggio,
   playBellChime,
+  playFinaleResonance,
   unlockBellAudio,
 } from "@/lib/loading/bellAudio";
 
@@ -44,9 +45,8 @@ const POSTER_URL =
 const SPARKLE_ANGLES = [0, 60, 120, 180, 240, 300] as const;
 const SPARKLE_DISTANCES = [30, 40, 34, 44, 32, 38] as const;
 
-// 환영 차임(소리 켤 때) · 완료 피날레(칠성방울 7개) 아르페지오 음 순서
+// 환영 차임(소리 켤 때) 음 순서
 const WELCOME_CHIME_BELLS = [3, 4, 6] as const;
-const FINALE_BELLS = [0, 1, 2, 3, 4, 5, 6] as const;
 
 interface TapRipple {
   id: number;
@@ -146,12 +146,12 @@ export default function VideoLoadingOverlay({
   }, [hasVideo]);
 
   // 3. 핵심 게이트: 10초 연출 완료 AND 서버 AI 리포트 생성 완료 시에만 화면 전환.
-  //    전환 직전 약 320ms 동안 칠성방울 7개가 황금빛으로 공명하는 짧은 피날레를 보여준다.
+  //    전환 직전 2.5초 동안 칠성방울 7개가 우아하게 세 번 공명("촹~ 촹~ 촹~")하는 피날레를 보여준다.
   useEffect(() => {
     if (!readyToComplete || completedRef.current) return;
     completedRef.current = true;
     if (!mutedRef.current) {
-      playBellArpeggio(FINALE_BELLS, { step: 0.045, volume: 0.09 });
+      playFinaleResonance({ volume: 0.22 });
     }
     const timer = window.setTimeout(() => {
       onCompleteRef.current();
