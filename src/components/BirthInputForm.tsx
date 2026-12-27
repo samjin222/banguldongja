@@ -22,6 +22,14 @@ type BranchCode = keyof Messages["form"]["branches"];
 /** 폼 상태 모양 — 저장 유틸(sajuStorage)과 같은 기준 타입을 공유한다 */
 export type PersonFormState = PersonFormDraft;
 
+/** 숫자만 입력(예: 19751025)해도 YYYY-MM-DD(1975-10-25)로 자동 하이픈 정리 */
+function formatBirthDateInput(raw: string): string {
+  const digits = raw.replace(/\D/g, "").slice(0, 8);
+  if (digits.length <= 4) return digits;
+  if (digits.length <= 6) return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+  return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`;
+}
+
 // 기본값 비우기 (성별·생년월일·시각 모두 사용자가 직접 입력)
 export const EMPTY_PERSON_STATE: PersonFormState = {
   gender: "",
@@ -159,6 +167,18 @@ export function PersonBirthFields({
   const { locale, t, format } = useI18n();
   const hourPlaceholder =
     locale === "en" ? "Select hour" : locale === "ja" ? "生まれた時を選択" : "태어난 시 선택";
+  const birthDatePlaceholder =
+    locale === "en"
+      ? "YYYYMMDD (e.g. 19900515)"
+      : locale === "ja"
+        ? "数字8桁（例：19900515）"
+        : "숫자 8자리 입력 (예: 19751025)";
+  const birthDateHint =
+    locale === "en"
+      ? "Type 8 digits — dashes are added automatically."
+      : locale === "ja"
+        ? "数字8桁で入力するとハイフンが自動で入ります。"
+        : "숫자만 8자리 누르시면 하이픈(-)이 자동으로 들어가요.";
   const formatHourOption = (h: number) => {
     const pad = String(h).padStart(2, "0");
     if (locale === "en") {
@@ -243,14 +263,19 @@ export function PersonBirthFields({
         </div>
 
         <input
-          type="date"
-          min="1900-01-01"
-          max="2050-12-31"
+          type="text"
+          inputMode="numeric"
+          autoComplete="bday"
+          data-testid="birth-date-input"
+          placeholder={birthDatePlaceholder}
+          maxLength={10}
+          pattern="\d{4}-\d{2}-\d{2}"
           value={value.birthDate}
-          onChange={(e) => patch({ birthDate: e.target.value })}
-          className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-sm text-white"
+          onChange={(e) => patch({ birthDate: formatBirthDateInput(e.target.value) })}
+          className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-sm tracking-wide text-white placeholder:text-slate-500"
           required
         />
+        <p className="text-[11px] text-slate-400">{birthDateHint}</p>
 
         {value.calendarType === "LUNAR" && (
           <label className="flex items-center gap-2 text-xs text-slate-300">
