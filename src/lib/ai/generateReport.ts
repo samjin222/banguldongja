@@ -37,6 +37,32 @@ const MAX_ATTEMPTS_PER_RUN = 1;
 const MAX_TOTAL_ATTEMPTS = 6;
 
 /**
+ * 실제 포트원 결제가 아닌 주문의 pg_tid (v3.20).
+ * - ADMIN_TEST_BYPASS: 관리자 결제 건너뛰기 테스트 주문
+ * - GIFT_CODE: 선물권으로 생성된 주문 — 결제는 선물 구매 시점에 끝났고 이 주문의 payment_id는 포트원에 없다
+ * - ADMIN_TEST_GIFT: 관리자 테스트 선물권으로 생성된 주문
+ * 이런 주문은 PortOne 자동 환불(cancelPayment)을 시도하지 않는다(없는 paymentId 취소 실패 → REFUND_PENDING 방지).
+ */
+export const NON_BILLABLE_PG_TIDS = [
+  "ADMIN_TEST_BYPASS",
+  "GIFT_CODE",
+  "ADMIN_TEST_GIFT",
+] as const;
+
+/** 포트원 자동 환불을 시도하면 안 되는 주문인지 판별한다. */
+export function shouldSkipPortoneRefund(pgTid: string | null | undefined): boolean {
+  return (
+    typeof pgTid === "string" &&
+    (NON_BILLABLE_PG_TIDS as readonly string[]).includes(pgTid)
+  );
+}
+
+/** 운영자 알림까지 생략하는 관리자 테스트 전용 주문인지 판별한다. */
+export function isAdminTestOrderPgTid(pgTid: string | null | undefined): boolean {
+  return pgTid === "ADMIN_TEST_BYPASS" || pgTid === "ADMIN_TEST_GIFT";
+}
+
+/**
  * Gemini API 일시적 과부하(503 UNAVAILABLE / 429 RESOURCE_EXHAUSTED) 대응:
  * - 기본 모델 재시도 전 대기: 2.5초 + 0~1.5초 지터
  * - 재시도에도 계속 과부하면 GEMINI_FALLBACK_MODEL(기본 gemini-3.5-flash-lite)로 폴백
@@ -488,14 +514,17 @@ export async function generateAndSaveReport(
     return;
   }
 
-  // 관리자 테스트 바이패스 주문은 실제 결제가 아니므로 PortOne 자동 환불을 시도하지 않는다.
-  const isAdminTestBypass = orderInfo.pg_tid === "ADMIN_TEST_BYPASS";
-  const allowAutoRefund = allowAutoRefundOption && !isAdminTestBypass;
+  // 관리자 테스트·선물권 주문은 실제 결제 주문이 아니므로 PortOne 자동 환불을 시도하지 않는다.
+  // (v3.20: GIFT_CODE / ADMIN_TEST_GIFT 포함 — 실패 시 report만 FAILED로 두고, 재시도는 /api/reports/[token] POST)
+  const skipPortoneRefund = shouldSkipPortoneRefund(orderInfo.pg_tid);
+  const isAdminTestOrder = isAdminTestOrderPgTid(orderInfo.pg_tid);
+  const allowAutoRefund = allowAutoRefundOption && !skipPortoneRefund;
 
   /**
    * 최종 실패 처리.
    * - 실제 결제 주문: PortOne 자동 전액 환불 → 성공 시 CANCELLED, 실패·미확정 시 REFUND_PENDING + 알림
-   * - 테스트 바이패스 주문: 환불 시도 없이 report만 FAILED + 정확한 에러 메시지 기록
+   * - 테스트 바이패스·선물권 주문: 환불 시도 없이 report만 FAILED + 정확한 에러 메시지 기록
+   *   (선물권 GIFT_CODE는 환불 시도는 없지만 운영자가 알 수 있게 알림을 보낸다)
    */
   const finalizeFailure = async (reason: string) => {
     if (allowAutoRefund) {
@@ -508,16 +537,17 @@ export async function generateAndSaveReport(
       .update({ status: "FAILED", error_message: reason })
       .eq("id", report.id);
 
-    if (!isAdminTestBypass) {
+    if (!isAdminTestOrder) {
       await sendOpsAlert("리포트 생성 실패 (자동 환불 비활성)", {
         orderId: orderInfo.id,
         paymentId: orderInfo.payment_id,
         reportId: report.id,
         reason,
+        pgTid: orderInfo.pg_tid ?? "null",
       });
     } else {
       console.error(
-        `[generateAndSaveReport] 관리자 테스트 바이패스 주문 생성 실패 (환불 시도 없음): order=${orderInfo.id} reason=${reason}`
+        `[generateAndSaveReport] 관리자 테스트 주문 생성 실패 (환불 시도 없음): order=${orderInfo.id} pg_tid=${orderInfo.pg_tid ?? "null"} reason=${reason}`
       );
     }
   };

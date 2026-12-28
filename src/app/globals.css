@@ -1071,3 +1071,20 @@ body {
     opacity: 0.7;
   }
 }
+
+/* v3.20 선물 수령 페이지(/gift/[code]) 인쇄 안전:
+   화면의 네이비·골드 톤은 그대로 두고, 인쇄/PDF 에서는 흰 배경·진한 글자로 덮어쓴다. */
+@media print {
+  .gift-print {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+  .gift-print,
+  .gift-print * {
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+    background-color: #ffffff !important;
+  }
+}

@@ -392,6 +392,82 @@ export const en: Messages = {
     verifying: "Confirming your payment securely...",
     verifyingSub: "Please keep this screen open for a moment.",
   },
+  gift: {
+    badge: "Saju Gift",
+    pageTitle: "Receive a Saju Gift",
+    productLabel: "Your gift",
+    expiresLabel: "Gift link validity",
+    expiresValue: "Until {date} · single use",
+    senderMessageLabel: "Message from the sender",
+    redeem: {
+      readyTitleWithSender: "{name} sent you a gift! 🎁",
+      readyTitleAnonymous: "Your saju gift has arrived! 🎁",
+      readyDesc:
+        "Enter the recipient's birth date and time. We'll calculate the chart with the Manseryeok engine and start generating the paid reading right away.",
+      submitSingle: "Receive my gift reading with this birth date",
+      submitCompatibility: "Receive our gift compatibility reading",
+      preparing:
+        "Opening your gift and preparing the reading. Please keep this screen open...",
+      readyNote:
+        "Once used, this gift link closes. You can revisit your reading for 90 days with the re-reading link and order number shown on the result screen.",
+    },
+    used: {
+      title: "This gift has already been used",
+      desc: "This gift link has already been used once. The recipient can revisit the reading in “My reading” with the re-reading link or order number saved from the result screen.",
+    },
+    expired: {
+      title: "This gift link has expired",
+      desc: "A gift link is valid for 90 days from the date it was issued. Please ask the sender for a new link.",
+    },
+    refunded: {
+      title: "This gift was refunded",
+      desc: "This gift code was refunded and can no longer be used. Please contact the person who sent it for details.",
+    },
+    notFound: {
+      title: "We couldn't find this gift link",
+      desc: "Please check that the address is correct, and try opening the link you received on KakaoTalk again.",
+    },
+    loading: "Loading your gift...",
+    errors: {
+      loadFailed: "We couldn't load the gift information. Please try again in a moment.",
+      redeemFailed:
+        "We couldn't start the gift reading. Please check the details you entered or try again in a moment.",
+      network: "The connection is unstable. Please try again in a moment.",
+      retry: "Try again",
+    },
+    homeButton: "Back to Bangul Dongja Home",
+    lookupButton: "Look up my reading by order number",
+    test: {
+      summary: "🎁 Gift a Saju Reading (Coming soon · Test issue)",
+      intro:
+        "We're preparing a feature where the sender pays for a reading first and sends the gift link on KakaoTalk, then the recipient enters their birth date and time to receive the reading. Real payments aren't connected yet, so for now gift codes can only be issued with the admin test key.",
+      keyLabel: "Admin test key (ADMIN_TEST_BYPASS_KEY)",
+      keyPlaceholder: "Enter the test key",
+      productLabel: "Reading to gift",
+      senderLabel: "Sender name (optional)",
+      senderPlaceholder: "e.g. Hyeoni",
+      messageLabel: "Gift message (optional)",
+      messagePlaceholder: "e.g. Happy birthday! Wishing you a wonderful year 🎉",
+      issueButton: "Issue test gift code",
+      issuing: "Issuing the gift code...",
+      keyDisabled:
+        "Test gift issuing is turned off. (ADMIN_TEST_BYPASS_KEY is not set on the server)",
+      keyMismatch: "The admin test key doesn't match.",
+      issueFailed: "We couldn't issue the test gift code.",
+      resultTitle: "Your test gift code is ready",
+      resultCode: "Gift code",
+      resultLink: "Gift link",
+      resultShare: "KakaoTalk text",
+      copyLink: "Copy gift link",
+      copyShare: "Copy KakaoTalk text",
+      copiedLink: "Gift link copied!",
+      copiedShare: "KakaoTalk text copied!",
+      copyFailed: "Copy failed. Please press and hold to copy manually.",
+      openLink: "Open gift page",
+      testNote:
+        "Test gift codes are issued without payment and close after the recipient uses them once. Before launch, remove ADMIN_TEST_BYPASS_KEY to lock this feature.",
+    },
+  },
   report: {
     aiNoticeSuffix: "(fortune content for reference)",
     compatCommunication: "Communication (surface)",

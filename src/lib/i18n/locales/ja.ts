@@ -387,6 +387,82 @@ export const ja: Messages = {
     verifying: "お支払いを安全に確認しています...",
     verifyingSub: "画面を閉じずに少々お待ちください。",
   },
+  gift: {
+    badge: "四柱プレゼント",
+    pageTitle: "四柱プレゼントを受け取る",
+    productLabel: "受け取るプレゼント",
+    expiresLabel: "プレゼントリンクの有効期限",
+    expiresValue: "{date}まで・1回限り",
+    senderMessageLabel: "送り主からのメッセージ",
+    redeem: {
+      readyTitleWithSender: "{name}さんからのプレゼントです！🎁",
+      readyTitleAnonymous: "四柱プレゼントが届きました！🎁",
+      readyDesc:
+        "受け取る方の生年月日と時刻を入力すると、万歳暦エンジンで四柱を計算し、有料鑑定の生成をすぐに始めます。",
+      submitSingle: "この生年月日でプレゼント鑑定を受け取る",
+      submitCompatibility: "二人の生年月日でプレゼント相性鑑定を受け取る",
+      preparing:
+        "プレゼントを開いて鑑定を準備しています。画面を閉じずに少々お待ちください...",
+      readyNote:
+        "一度使うとこのプレゼントリンクは閉じます。受け取った鑑定は、結果画面で案内する再閲覧リンク・注文番号で90日間再閲覧できます。",
+    },
+    used: {
+      title: "すでに使用されたプレゼントです",
+      desc: "このプレゼントリンクはすでに一度使用されています。受け取った方は、結果画面で保存した再閲覧リンクや注文番号で「鑑定の再閲覧」からもう一度見ることができます。",
+    },
+    expired: {
+      title: "プレゼントリンクの有効期限が切れています",
+      desc: "プレゼントリンクは発行日から90日間ご利用いただけます。送ってくださった方に新しいリンクをご依頼ください。",
+    },
+    refunded: {
+      title: "返金処理されたプレゼントです",
+      desc: "このプレゼントコードは返金処理されたため利用できません。詳しくは送り主の方にお問い合わせください。",
+    },
+    notFound: {
+      title: "プレゼントリンクが見つかりません",
+      desc: "アドレスが正しいかご確認ください。KakaoTalkなどで受け取ったリンクをもう一度そのまま開いてみてください。",
+    },
+    loading: "プレゼント情報を読み込んでいます...",
+    errors: {
+      loadFailed: "プレゼント情報を読み込めませんでした。しばらくしてからもう一度お試しください。",
+      redeemFailed:
+        "プレゼント鑑定を開始できませんでした。入力した情報をご確認いただくか、しばらくしてからもう一度お試しください。",
+      network: "ネットワーク接続が不安定です。しばらくしてからもう一度お試しください。",
+      retry: "もう一度試す",
+    },
+    homeButton: "パンウルドンジャのトップへ戻る",
+    lookupButton: "注文番号で鑑定を再閲覧する",
+    test: {
+      summary: "🎁 四柱をプレゼント（準備中・テスト発行）",
+      intro:
+        "贈る方が先に鑑定を購入してプレゼントリンクをKakaoTalkで送り、受け取る方が生年月日と時刻を入力して鑑定を受け取る機能を準備しています。今は実決済の連携前のため、管理者テストキーでのみプレゼントコードを発行できます。",
+      keyLabel: "管理者テストキー（ADMIN_TEST_BYPASS_KEY）",
+      keyPlaceholder: "テストキーを入力してください",
+      productLabel: "プレゼントする鑑定",
+      senderLabel: "送り主のお名前（任意）",
+      senderPlaceholder: "例：ヒョニ",
+      messageLabel: "プレゼントメッセージ（任意）",
+      messagePlaceholder: "例：お誕生日おめでとう！素敵な一年になりますように 🎉",
+      issueButton: "テストプレゼントコードを発行",
+      issuing: "プレゼントコードを発行しています...",
+      keyDisabled:
+        "テストプレゼントの発行はオフになっています。（サーバーに ADMIN_TEST_BYPASS_KEY が設定されていません）",
+      keyMismatch: "管理者テストキーが一致しません。",
+      issueFailed: "テストプレゼントコードの発行に失敗しました。",
+      resultTitle: "テストプレゼントコードを発行しました",
+      resultCode: "プレゼントコード",
+      resultLink: "プレゼントリンク",
+      resultShare: "KakaoTalk用テキスト",
+      copyLink: "プレゼントリンクをコピー",
+      copyShare: "KakaoTalk用テキストをコピー",
+      copiedLink: "プレゼントリンクをコピーしました！",
+      copiedShare: "KakaoTalk用テキストをコピーしました！",
+      copyFailed: "コピーに失敗しました。長押しして手動でコピーしてください。",
+      openLink: "プレゼントページを開く",
+      testNote:
+        "テストプレゼントコードは決済なしで発行され、受け取った方が一度使うと閉じます。本番前には ADMIN_TEST_BYPASS_KEY を外してこの機能をロックします。",
+    },
+  },
   report: {
     aiNoticeSuffix: "（参考用の運勢コンテンツ）",
     compatCommunication: "コミュニケーション（表の相性）",

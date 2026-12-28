@@ -386,6 +386,82 @@ export const ko = {
     verifying: "결제를 안전하게 확인하고 있어요...",
     verifyingSub: "화면을 닫지 말고 잠시만 기다려 주세요.",
   },
+  gift: {
+    badge: "사주 선물",
+    pageTitle: "사주 선물 받기",
+    productLabel: "받으실 선물",
+    expiresLabel: "선물 링크 유효기간",
+    expiresValue: "{date}까지 · 1회 사용",
+    senderMessageLabel: "보낸 분의 메시지",
+    redeem: {
+      readyTitleWithSender: "{name}님이 보내신 선물이에요! 🎁",
+      readyTitleAnonymous: "사주 선물이 도착했어요! 🎁",
+      readyDesc:
+        "받으실 분의 생년월일시를 입력하시면 만세력 엔진으로 사주를 계산하고 유료 풀이 생성을 바로 시작해요.",
+      submitSingle: "이 생년월일로 선물 풀이 받기",
+      submitCompatibility: "두 사람 생년월일로 선물 궁합 풀이 받기",
+      preparing:
+        "선물을 열고 풀이를 준비하고 있어요. 화면을 닫지 말고 잠시만 기다려 주세요...",
+      readyNote:
+        "한 번 사용하면 이 선물 링크는 닫히고, 받으신 풀이는 결과 화면에서 안내하는 다시보기 링크·주문번호로 90일 동안 다시 볼 수 있어요.",
+    },
+    used: {
+      title: "이미 사용된 선물이에요",
+      desc: "이 선물 링크는 이미 한 번 사용되었어요. 받으신 분은 결과 화면에서 보관한 다시보기 링크나 주문번호로 「내 리포트」에서 다시 볼 수 있어요.",
+    },
+    expired: {
+      title: "선물 링크의 유효기간이 지났어요",
+      desc: "선물 링크는 발급일로부터 90일 동안 사용할 수 있어요. 선물을 보내신 분께 새 링크를 요청해 주세요.",
+    },
+    refunded: {
+      title: "환불 처리된 선물이에요",
+      desc: "이 선물권은 환불 처리되어 사용할 수 없어요. 자세한 내용은 선물을 보내신 분께 문의해 주세요.",
+    },
+    notFound: {
+      title: "선물 링크를 찾을 수 없어요",
+      desc: "주소가 올바른지 확인해 주세요. 카카오톡 등에서 받은 링크를 그대로 다시 열어 보시면 좋아요.",
+    },
+    loading: "선물 정보를 불러오고 있어요...",
+    errors: {
+      loadFailed: "선물 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
+      redeemFailed:
+        "선물 풀이를 시작하지 못했어요. 입력한 정보를 확인하시거나 잠시 후 다시 시도해 주세요.",
+      network: "네트워크 연결이 불안정해요. 잠시 후 다시 시도해 주세요.",
+      retry: "다시 시도",
+    },
+    homeButton: "방울동자 홈으로 돌아가기",
+    lookupButton: "주문번호로 내 풀이 다시보기",
+    test: {
+      summary: "🎁 사주 선물하기 (준비 중 · 테스트 발급)",
+      intro:
+        "선물하는 분이 먼저 상품을 결제하고 선물 링크를 카카오톡으로 보내면, 받는 분이 생년월일시를 입력해 풀이를 받아보는 기능을 준비하고 있어요. 지금은 실결제 연결 전이라 관리자 테스트 키로만 선물권을 발급해 볼 수 있습니다.",
+      keyLabel: "관리자 테스트 키 (ADMIN_TEST_BYPASS_KEY)",
+      keyPlaceholder: "테스트 키를 입력하세요",
+      productLabel: "선물할 풀이",
+      senderLabel: "보내는 분 이름 (선택)",
+      senderPlaceholder: "예: 현이",
+      messageLabel: "선물 메시지 (선택)",
+      messagePlaceholder: "예: 생일 축하해! 좋은 한 해 보내길 바라 🎉",
+      issueButton: "테스트 선물권 발급",
+      issuing: "선물권을 발급하고 있어요...",
+      keyDisabled:
+        "테스트 선물 발급이 꺼져 있어요. (서버에 ADMIN_TEST_BYPASS_KEY가 설정되어 있지 않아요)",
+      keyMismatch: "관리자 테스트 키가 일치하지 않아요.",
+      issueFailed: "테스트 선물권 발급에 실패했어요.",
+      resultTitle: "테스트 선물권이 발급되었어요",
+      resultCode: "선물 코드",
+      resultLink: "선물 링크",
+      resultShare: "카톡 문구",
+      copyLink: "선물 링크 복사",
+      copyShare: "카톡 문구 복사",
+      copiedLink: "선물 링크를 복사했어요!",
+      copiedShare: "카톡 문구를 복사했어요!",
+      copyFailed: "복사에 실패했어요. 길게 눌러 직접 복사해 주세요.",
+      openLink: "선물 페이지 열기",
+      testNote:
+        "테스트 선물권은 결제 없이 발급되며, 받는 분이 한 번 사용하면 닫힙니다. 운영 전에는 ADMIN_TEST_BYPASS_KEY를 제거해 이 기능을 잠급니다.",
+    },
+  },
   report: {
     aiNoticeSuffix: "(참고용 운세 콘텐츠)",
     compatCommunication: "소통(겉궁합)",

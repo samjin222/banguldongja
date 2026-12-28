@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import BirthInputForm from "@/components/BirthInputForm";
 import PayButton from "@/components/PayButton";
+import GiftTestIssueCard from "@/components/GiftTestIssueCard";
 import { BIZ_INFO, actualOrUndefined } from "@/lib/config/bizInfo";
 import {
   BUNDLE_PRODUCTS,
@@ -483,6 +484,9 @@ export default function ProductsClient() {
           </p>
         </div>
       </section>
+
+      {/* ─────────────── 6. 사주 선물하기 (준비 중 · 관리자 테스트 발급) ─────────────── */}
+      <GiftTestIssueCard />
     </main>
   );
 }
