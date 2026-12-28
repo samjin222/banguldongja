@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { resolveSiteUrl } from "@/lib/config/bizInfo";
 import { I18nProvider } from "@/lib/i18n/I18nProvider";
+import InstallAppBanner from "@/components/InstallAppBanner";
 
 const siteUrl = resolveSiteUrl();
 // BIZ_INFO.domain이 아직 TODO여도 Vercel 배포에서는 OG/Twitter 이미지 절대 URL이 잡히도록 보완
@@ -34,6 +35,18 @@ export const metadata: Metadata = {
   ],
   applicationName: "방울동자",
   authors: [{ name: "주식회사 엘제이티" }],
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "방울동자",
+  },
   openGraph: {
     title: "방울동자 | 2027 정미년 사주·궁합·재물운 정밀 풀이",
     description:
@@ -70,7 +83,10 @@ export default function RootLayout({
   return (
     <html lang="ko">
       <body className="min-h-dvh bg-[#060913] font-sans text-slate-100 antialiased">
-        <I18nProvider>{children}</I18nProvider>
+        <I18nProvider>
+          {children}
+          <InstallAppBanner />
+        </I18nProvider>
       </body>
     </html>
   );

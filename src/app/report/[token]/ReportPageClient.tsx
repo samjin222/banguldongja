@@ -11,6 +11,7 @@ import { BIZ_INFO, actualOrUndefined } from "@/lib/config/bizInfo";
 import { getLocalizedProductTitle } from "@/lib/config/products";
 import type { SajuResult } from "@/lib/saju/manseryeok";
 import { extractReportSajuCharts, type SajuChartData } from "@/lib/saju/chart";
+import { detectPrintEnvironment, isPrintFunctionAvailable } from "@/lib/client/printSupport";
 import { getKoreaDstInfo } from "@/lib/saju/koreaDst";
 import type { GeneratedReport } from "@/lib/ai/schemas";
 import { useI18n } from "@/lib/i18n/I18nProvider";
@@ -104,6 +105,9 @@ export default function ReportPageClient({ token }: { token: string }) {
   const [showVideo, setShowVideo] = useState(isFreshPurchase);
   const [retrying, setRetrying] = useState(false);
   const [copied, setCopied] = useState<"none" | "link" | "order">("none");
+  const [printGuideOpen, setPrintGuideOpen] = useState(false);
+  const [printHintVisible, setPrintHintVisible] = useState(false);
+  const [guideLinkCopied, setGuideLinkCopied] = useState(false);
   const notFoundCountRef = useRef(0);
 
   const supportEmail = actualOrUndefined(BIZ_INFO.supportEmail);
@@ -338,7 +342,62 @@ export default function ReportPageClient({ token }: { token: string }) {
     .map((sec) => `${sec.content} ${sec.actionTip}`)
     .join(" ");
   const readingMinutes = estimateReadingMinutes(fullText, locale);
-  const handlePrint = () => window.print();
+  const printGuideText =
+    locale === "en"
+      ? {
+          title: "Open in your browser to save PDF",
+          body: "In-app browsers (KakaoTalk, Naver, Instagram, etc.) block the print/PDF dialog. Tap the menu (⋮) and choose \"Open in Chrome/Safari\", or copy the link below.",
+          copy: "Copy this report link",
+          copied: "Link copied!",
+          tryPrint: "Try print anyway",
+          close: "Close",
+          mobileHint: "In the print screen, choose \"Save as PDF\".",
+        }
+      : locale === "ja"
+        ? {
+            title: "ブラウザで開くとPDF保存できます",
+            body: "アプリ内ブラウザ（カカオトーク・NAVER・Instagram等）では印刷/PDF画面が開かないことがあります。メニュー（⋮）から「Chrome / Safariで開く」を選ぶか、下のリンクをコピーしてください。",
+            copy: "このレポートのリンクをコピー",
+            copied: "コピーしました！",
+            tryPrint: "このまま印刷を試す",
+            close: "閉じる",
+            mobileHint: "印刷画面で「PDFとして保存」を選んでください。",
+          }
+        : {
+            title: "다른 브라우저로 여시면 PDF 저장이 돼요",
+            body: "카톡·네이버·앱 안 브라우저에서는 인쇄/PDF 창이 막혀 반응이 없을 수 있어요. 오른쪽 위/아래 ⋮ 메뉴에서 '다른 브라우저(Chrome·Safari)로 열기'를 누르시거나, 아래 링크를 복사해 열어 주세요.",
+            copy: "이 리포트 링크 복사하기",
+            copied: "링크가 복사됐어요!",
+            tryPrint: "그래도 인쇄 창 열기",
+            close: "닫기",
+            mobileHint: "인쇄 창이 열리면 'PDF로 저장'을 선택해 주세요.",
+          };
+
+  const handlePrint = () => {
+    const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+    const env = detectPrintEnvironment(ua);
+    const canPrint = isPrintFunctionAvailable(typeof window !== "undefined" ? window : undefined);
+    if (env === "in_app" || !canPrint) {
+      setGuideLinkCopied(false);
+      setPrintGuideOpen(true);
+      return;
+    }
+    if (env === "mobile_browser") {
+      setPrintHintVisible(true);
+      window.setTimeout(() => setPrintHintVisible(false), 6000);
+    }
+    window.print();
+  };
+
+  const handleCopyGuideLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setGuideLinkCopied(true);
+      window.setTimeout(() => setGuideLinkCopied(false), 2500);
+    } catch {
+      // 클립보드 권한이 막힌 경우 사용자가 직접 복사할 수 있도록 주소창 안내만 유지
+    }
+  };
 
   return (
     <main className="print-sheet mx-auto min-h-dvh max-w-md bg-slate-950 px-5 pb-16 pt-6 text-slate-100">
@@ -364,6 +423,62 @@ export default function ReportPageClient({ token }: { token: string }) {
           {t.report.pdfSave}
         </button>
       </div>
+
+      {/* 모바일 일반 브라우저용 PDF 저장 한 줄 안내 (인쇄 시 숨김) */}
+      {printHintVisible && (
+        <div
+          role="status"
+          data-testid="print-mobile-hint"
+          className="print-hide mb-4 rounded-xl border border-amber-400/40 bg-amber-500/15 px-3.5 py-2.5 text-center text-xs font-medium text-amber-100"
+        >
+          {printGuideText.mobileHint}
+        </div>
+      )}
+
+      {/* 인앱 브라우저용 안내 모달 (인쇄 시 숨김) */}
+      {printGuideOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          data-testid="print-inapp-guide"
+          className="print-hide fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-5 backdrop-blur-sm"
+          onClick={() => setPrintGuideOpen(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl border border-amber-400/40 bg-slate-900 p-5 text-slate-100 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-base font-bold text-amber-200">{printGuideText.title}</h3>
+            <p className="mt-2 text-xs leading-5 text-slate-300">{printGuideText.body}</p>
+            <div className="mt-4 space-y-2">
+              <button
+                type="button"
+                onClick={handleCopyGuideLink}
+                className="w-full rounded-xl bg-amber-500 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-amber-400 active:scale-[0.98]"
+              >
+                {guideLinkCopied ? printGuideText.copied : printGuideText.copy}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPrintGuideOpen(false);
+                  window.print();
+                }}
+                className="w-full rounded-xl border border-slate-600/80 bg-slate-800/80 py-2.5 text-xs font-semibold text-slate-200 transition hover:bg-slate-700/80"
+              >
+                {printGuideText.tryPrint}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPrintGuideOpen(false)}
+                className="w-full rounded-xl py-2 text-xs text-slate-400 transition hover:text-slate-200"
+              >
+                {printGuideText.close}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 서머타임 해당 출생자: 리포트 상단 강조 배지 */}
       {(meDstPeriod || partnerDstPeriod) && (
