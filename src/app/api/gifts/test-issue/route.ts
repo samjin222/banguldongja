@@ -59,6 +59,11 @@ function resolveRequestOrigin(request: Request): string {
 
   const host = firstHeader("x-forwarded-host") || firstHeader("host");
   if (host) {
+    // Vercel 배포별 임시 미리보기 주소(예: banguldongja-n4lr0e85q-bangul.vercel.app)는
+    // Protected Deployment 로 잠겨 카톡 등에서 열리지 않으므로 대표 공개 주소로 치환한다.
+    if (/^banguldongja-[a-z0-9-]+-[a-z0-9-]+\.vercel\.app$/i.test(host)) {
+      return "https://banguldongja.vercel.app";
+    }
     const proto = firstHeader("x-forwarded-proto") || "https";
     return `${proto}://${host}`;
   }
