@@ -3,6 +3,7 @@ import "./globals.css";
 import { resolveSiteUrl } from "@/lib/config/bizInfo";
 import { I18nProvider } from "@/lib/i18n/I18nProvider";
 import InstallAppBanner from "@/components/InstallAppBanner";
+import { Analytics } from "@vercel/analytics/next";
 
 const siteUrl = resolveSiteUrl();
 // BIZ_INFO.domain이 아직 TODO여도 Vercel 배포에서는 OG/Twitter 이미지 절대 URL이 잡히도록 보완
@@ -87,6 +88,7 @@ export default function RootLayout({
           {children}
           <InstallAppBanner />
         </I18nProvider>
+        <Analytics />
       </body>
     </html>
   );

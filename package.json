@@ -17,6 +17,7 @@
     "@supabase/supabase-js": "^2.121.0",
     "@upstash/ratelimit": "^2.2.4",
     "@upstash/redis": "^1.41.1",
+    "@vercel/analytics": "^2.0.1",
     "korean-lunar-calendar": "0.3.6",
     "next": "^15.5.31",
     "react": "^19.1.0",
